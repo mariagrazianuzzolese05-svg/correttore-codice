@@ -4,7 +4,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="mini-ask")
+app = FastAPI(title="correttore-codice")
 
 
 class Domanda(BaseModel):

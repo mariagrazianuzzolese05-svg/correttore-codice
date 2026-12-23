@@ -1,58 +1,28 @@
-# mini-ask
+# correttore-codice
 
-[![CI](https://github.com/mariagrazianuzzolese05-svg/mini-ask/actions/workflows/ci.yaml/badge.svg)](https://github.com/mariagrazianuzzolese05-svg/mini-ask/actions/workflows/ci.yaml)
+![CI](https://github.com/mariagrazianuzzolese05-svg/correttore-codice/actions/workflows/ci.yaml/badge.svg)
 
-A small example API built with FastAPI to learn the full path to production: tests, CI, Docker, deploy and monitoring.
-The answers are fake on purpose: the focus is on how the service is built, tested and deployed, not on the model.
+A free code checker for people learning to program.
+Paste Python code: it finds syntax errors with Python's `ast` module and tells you the line.
+**It never runs your code.**
 
-**Live:** https://mini-ask.onrender.com (Render Free: the first request after 15 minutes of inactivity can take up to a minute).
+> Status: work in progress. Next release: v0.1 (syntax check, online).
 
-## Endpoints
+## How it works (v0.1)
+- `POST /correggi` receives code and parses it with `ast`: no execution, no LLM.
+- Tested with pytest and Schemathesis, checked by GitHub Actions on every pull request.
+- `main` is protected: changes go through pull requests with green CI.
 
-| Method | Path | What it does |
-|---|---|---|
-| GET | `/healthz` | health check, returns `{"status": "ok"}` |
-| POST | `/ask` | takes `{"testo": "..."}` (1-500 characters) and returns a fake answer. Needs the `X-API-Key` header |
-| GET | `/docs` | interactive OpenAPI documentation (`/` redirects here) |
+## Roadmap
+- v0.1: syntax check, style tips (Ruff), web page, online.
+- v0.2: an LLM explains the errors; evaluations in CI.
+- Next: agent with tools, error history, exercises, AWS.
 
-## Run locally
+## AI disclosure
+The code is written with AI assistance (Claude). I design the project, review every change and can explain every line.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
-API_KEY=prova123 uvicorn app.main:app --reload
-```
-
-With Docker:
-
-```bash
-docker build -t mini-ask .
-docker run -p 8000:8000 -e API_KEY=prova123 mini-ask
-```
-
-## Quality checks
-
-```bash
-ruff check . && ruff format --check . && mypy --strict app tests && pytest -q
-```
-
-- **pytest**: unit tests for the endpoints, the API key and the input limits (0, 1, 500, 501 characters).
-- **Schemathesis**: tests generated from the OpenAPI schema. It found two undocumented status codes (400 and 401), now declared in the contract.
-- **mutmut** (mutation testing) on the API key check: the first run killed 10 of 15 mutants (67%), because the tests checked only the status code and not the error message. After adding that check: 15 of 15 (100%). Run with `rm -rf mutants && mutmut run`.
-- **ruff** and **mypy --strict**: linting, formatting and static type checks.
-
-## CI/CD and monitoring
-
-- **CI** (GitHub Actions, `ci.yaml`): runs all the checks above on every push and pull request.
-- **CD** (Render): deploys automatically only after the CI is green.
-- **Monitoring** (`health.yaml`): a daily scheduled workflow calls `/healthz` and fails if the service does not answer.
-- **Secrets**: `API_KEY` lives only in Render's environment variables, never in the code.
-
-## Decisions
-
-- [ADR 001: where to deploy](docs/decisions/001-dove-pubblicare.md): why Render Free and not Railway or AWS.
+## Author
+Mariagrazia Nuzzolese · [LinkedIn](https://www.linkedin.com/in/mariagrazia-nuzzolese)
 
 ## License
-
-MIT
+AGPL-3.0
