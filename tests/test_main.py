@@ -1,15 +1,11 @@
-import pytest
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.correttore import controlla_sintassi
+from app.main import MAX_CARATTERI, app
 
 client = TestClient(app)
-CHIAVE = {"X-API-Key": "chiave-di-test"}
-
-
-@pytest.fixture(autouse=True)
-def imposta_chiave(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("API_KEY", "chiave-di-test")
 
 
 def test_healthz_risponde_ok() -> None:
@@ -18,49 +14,48 @@ def test_healthz_risponde_ok() -> None:
     assert risposta.json() == {"status": "ok"}
 
 
-def test_home_porta_a_docs() -> None:
-    risposta = client.get("/", follow_redirects=False)
-    assert risposta.status_code == 307
-    assert risposta.headers["location"] == "/docs"
-
-
-def test_ask_modalita_finta() -> None:
-    risposta = client.post("/ask", json={"testo": "ciao"}, headers=CHIAVE)
+def test_codice_giusto_nessun_errore() -> None:
+    risposta = client.post(
+        "/correggi", json={"codice": "def somma(a, b):\n    return a + b\n"}
+    )
     assert risposta.status_code == 200
-    assert risposta.json() == {
-        "risposta": "Risposta finta a: ciao",
-        "modalita": "finta",
-    }
+    assert risposta.json() == {"valido": True, "errori": []}
 
 
-def test_ask_senza_testo_da_422() -> None:
-    risposta = client.post("/ask", json={}, headers=CHIAVE)
+def test_mancano_i_due_punti_errore_alla_riga_1() -> None:
+    risposta = client.post("/correggi", json={"codice": "def f()\n    return 1\n"})
+    dati = risposta.json()
+    assert risposta.status_code == 200
+    assert dati["valido"] is False
+    assert dati["errori"][0]["riga"] == 1
+    assert dati["errori"][0]["messaggio"] != ""
+
+
+def test_indentazione_sbagliata_errore_alla_riga_2() -> None:
+    risposta = client.post("/correggi", json={"codice": "def f():\nreturn 1\n"})
+    dati = risposta.json()
+    assert dati["valido"] is False
+    assert dati["errori"][0]["riga"] == 2
+
+
+def test_codice_vuoto_da_422() -> None:
+    risposta = client.post("/correggi", json={"codice": ""})
     assert risposta.status_code == 422
 
 
-@pytest.mark.parametrize(
-    ("lunghezza", "codice"),
-    [(0, 422), (1, 200), (500, 200), (501, 422)],
-)
-def test_ask_limiti_di_lunghezza(lunghezza: int, codice: int) -> None:
-    risposta = client.post("/ask", json={"testo": "a" * lunghezza}, headers=CHIAVE)
-    assert risposta.status_code == codice
+def test_codice_troppo_lungo_da_422() -> None:
+    risposta = client.post("/correggi", json={"codice": "x" * (MAX_CARATTERI + 1)})
+    assert risposta.status_code == 422
 
 
-def test_ask_senza_chiave_da_401() -> None:
-    risposta = client.post("/ask", json={"testo": "ciao"})
-    assert risposta.status_code == 401
-    assert risposta.json() == {"detail": "Chiave API mancante o sbagliata"}
+def test_il_codice_non_viene_mai_eseguito(tmp_path: Path) -> None:
+    file_spia = tmp_path / "spia.txt"
+    codice = f"open({str(file_spia)!r}, 'w').write('eseguito!')\n"
+    risposta = client.post("/correggi", json={"codice": codice})
+    assert risposta.json()["valido"] is True
+    assert not file_spia.exists()
 
 
-def test_ask_chiave_sbagliata_da_401() -> None:
-    risposta = client.post(
-        "/ask", json={"testo": "ciao"}, headers={"X-API-Key": "sbagliata"}
-    )
-    assert risposta.status_code == 401
-
-
-def test_ask_senza_api_key_sul_server_da_401(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("API_KEY")
-    risposta = client.post("/ask", json={"testo": "ciao"}, headers=CHIAVE)
-    assert risposta.status_code == 401
+def test_codice_annidato_troppo_non_fa_crollare() -> None:
+    errori = controlla_sintassi("(" * 5000)
+    assert len(errori) == 1
