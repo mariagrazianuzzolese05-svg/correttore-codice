@@ -86,3 +86,22 @@ def test_errore_senza_testo_della_riga_da_none() -> None:
     errori = controlla_sintassi("x = 1\0\n")
     assert len(errori) == 1
     assert errori[0].testo_riga is None
+
+
+def test_byte_non_utf8_da_400() -> None:
+    risposta = client.post(
+        "/correggi",
+        content=b'{"codice": "\xff"}',
+        headers={"content-type": "application/json"},
+    )
+    assert risposta.status_code == 400
+
+
+def test_json_troncato_da_422() -> None:
+    risposta = client.post(
+        "/correggi",
+        content=b'{"codice": ',
+        headers={"content-type": "application/json"},
+    )
+    assert risposta.status_code == 422
+    assert risposta.json()["detail"][0]["type"] == "json_invalid"
