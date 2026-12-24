@@ -25,7 +25,7 @@ def health() -> dict[str, str]:
 @app.post(
     "/correggi",
     responses={
-        400: {"description": "Il corpo della richiesta non è un JSON leggibile"}
+        400: {"description": "Il corpo della richiesta non è testo UTF-8 valido"}
     },
 )
 def correggi(richiesta: RichiestaCorrezione) -> RispostaCorrezione:
