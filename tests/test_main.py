@@ -27,8 +27,12 @@ def test_mancano_i_due_punti_errore_alla_riga_1() -> None:
     dati = risposta.json()
     assert risposta.status_code == 200
     assert dati["valido"] is False
-    assert dati["errori"][0]["riga"] == 1
-    assert dati["errori"][0]["messaggio"] != ""
+    assert dati["errori"][0] == {
+        "riga": 1,
+        "colonna": 8,
+        "messaggio": "expected ':'",
+        "testo_riga": "def f()",
+    }
 
 
 def test_indentazione_sbagliata_errore_alla_riga_2() -> None:
@@ -59,3 +63,26 @@ def test_il_codice_non_viene_mai_eseguito(tmp_path: Path) -> None:
 def test_codice_annidato_troppo_non_fa_crollare() -> None:
     errori = controlla_sintassi("(" * 5000)
     assert len(errori) == 1
+
+
+def test_codice_troppo_complesso_da_messaggio_chiaro() -> None:
+    errori = controlla_sintassi("-" * 19_999 + "1")
+    assert len(errori) == 1
+    assert errori[0].messaggio == "Codice troppo complesso o non leggibile"
+    assert errori[0].riga is None
+
+
+def test_testo_riga_tiene_gli_spazi_in_fondo() -> None:
+    errori = controlla_sintassi("def f()   \n    return 1\n")
+    assert errori[0].testo_riga == "def f()   "
+
+
+def test_testo_riga_che_finisce_con_x_resta_intera() -> None:
+    errori = controlla_sintassi("if True X\n")
+    assert errori[0].testo_riga == "if True X"
+
+
+def test_errore_senza_testo_della_riga_da_none() -> None:
+    errori = controlla_sintassi("x = 1\0\n")
+    assert len(errori) == 1
+    assert errori[0].testo_riga is None
