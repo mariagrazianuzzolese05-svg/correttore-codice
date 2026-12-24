@@ -19,7 +19,7 @@ def test_codice_giusto_nessun_errore() -> None:
         "/correggi", json={"codice": "def somma(a, b):\n    return a + b\n"}
     )
     assert risposta.status_code == 200
-    assert risposta.json() == {"valido": True, "errori": []}
+    assert risposta.json() == {"valido": True, "errori": [], "consigli": []}
 
 
 def test_mancano_i_due_punti_errore_alla_riga_1() -> None:
@@ -105,3 +105,36 @@ def test_json_troncato_da_422() -> None:
     )
     assert risposta.status_code == 422
     assert risposta.json()["detail"][0]["type"] == "json_invalid"
+
+
+def test_codice_valido_con_consiglio() -> None:
+    risposta = client.post("/correggi", json={"codice": "import os\n"})
+    dati = risposta.json()
+    assert dati["valido"] is True
+    assert dati["errori"] == []
+    assert [c["regola"] for c in dati["consigli"]] == ["F401"]
+
+
+def test_con_errori_di_sintassi_niente_consigli() -> None:
+    risposta = client.post("/correggi", json={"codice": "import os\ndef f()\n"})
+    dati = risposta.json()
+    assert dati["valido"] is False
+    assert len(dati["errori"]) == 1
+    assert dati["consigli"] == []
+
+
+def test_il_livello_scelto_cambia_i_consigli() -> None:
+    codice = "def Somma():\n    return 1\n"
+    base = client.post("/correggi", json={"codice": codice})
+    intermedio = client.post(
+        "/correggi", json={"codice": codice, "livello": "intermedio"}
+    )
+    assert base.json()["consigli"] == []
+    assert [c["regola"] for c in intermedio.json()["consigli"]] == ["N802"]
+
+
+def test_livello_che_non_esiste_da_422() -> None:
+    risposta = client.post(
+        "/correggi", json={"codice": "x = 1\n", "livello": "esperto"}
+    )
+    assert risposta.status_code == 422

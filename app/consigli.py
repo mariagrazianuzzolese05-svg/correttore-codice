@@ -1,0 +1,133 @@
+import json
+import subprocess
+import sys
+from typing import Literal
+
+from pydantic import BaseModel
+
+Livello = Literal["principiante", "intermedio", "avanzato"]
+Tipo = Literal["si rompe", "stile"]
+
+LIVELLI: list[Livello] = ["principiante", "intermedio", "avanzato"]
+TEMPO_MASSIMO = 5
+
+# Per ogni regola di Ruff: da quale livello si mostra e di che tipo è.
+# "si rompe" = il programma non fa quello che pensi (crash o risultato sbagliato).
+REGOLE: dict[str, tuple[Livello, Tipo]] = {
+    "F401": ("principiante", "stile"),
+    "F841": ("principiante", "stile"),
+    "E711": ("principiante", "stile"),
+    "E712": ("principiante", "stile"),
+    "E722": ("principiante", "stile"),
+    "E741": ("principiante", "stile"),
+    "F811": ("principiante", "si rompe"),
+    "B006": ("principiante", "si rompe"),
+    "N805": ("principiante", "si rompe"),
+    "F821": ("principiante", "si rompe"),
+    "B007": ("intermedio", "stile"),
+    "SIM118": ("intermedio", "stile"),
+    "SIM102": ("intermedio", "stile"),
+    "RET505": ("intermedio", "stile"),
+    "C416": ("intermedio", "stile"),
+    "N802": ("intermedio", "stile"),
+    "N806": ("intermedio", "stile"),
+    "SIM110": ("avanzato", "stile"),
+    "SIM108": ("avanzato", "stile"),
+    "UP032": ("avanzato", "stile"),
+    "PLR2004": ("avanzato", "stile"),
+    "BLE001": ("avanzato", "stile"),
+    "B904": ("avanzato", "stile"),
+    "C901": ("avanzato", "stile"),
+}
+
+# Le frasi per chi impara, divise per lingua: per l'inglese basterà aggiungere "en".
+FRASI: dict[str, dict[str, str]] = {
+    "it": {
+        "F401": "Importi qualcosa che non usi: puoi togliere questa riga, il codice resta più pulito.",
+        "F841": "Crei questa variabile ma non la usi mai: se il valore non ti serve, non salvarlo.",
+        "E711": "Per controllare se una cosa è None si scrive `is None`: `==` può essere cambiato dagli oggetti, `is` no.",
+        "E712": "Non serve confrontare con True o False: scrivi `if x:` oppure `if not x:`.",
+        "E722": "Un `except` senza tipo cattura tutto, anche Ctrl+C, e nasconde gli errori veri: scrivi quale errore ti aspetti.",
+        "E741": "Questo nome si confonde con un numero o con un'altra lettera (l, O, I): usa un nome che dice cosa contiene.",
+        "F811": "Questo nome era già definito più sopra e la prima versione si perde: viene usata solo l'ultima.",
+        "B006": "Una lista o un dict come valore di default viene creato una volta sola e condiviso tra tutte le chiamate: usa None e crealo dentro la funzione.",
+        "N805": "In un metodo di una classe il primo parametro deve essere `self`: senza, la chiamata `oggetto.metodo(...)` dà errore.",
+        "F821": "Questo nome non esiste qui: se è un dato dell'oggetto serve `self.` davanti, altrimenti controlla come l'hai scritto.",
+        "B007": "La variabile del `for` non viene usata: se ti serve solo ripetere, chiamala `_`.",
+        "SIM118": "Per sapere se una chiave è nel dict basta `chiave in d`: `.keys()` non serve.",
+        "SIM102": "Questi due `if` uno dentro l'altro si possono unire con `and`: il codice è più facile da leggere.",
+        "RET505": "Dopo un `return` la funzione è già finita: l'`else` non serve, puoi scrivere il codice senza rientro.",
+        "C416": "Questa list comprehension copia gli elementi senza cambiarli: basta `list(...)`.",
+        "N802": "I nomi delle funzioni in Python si scrivono in minuscolo con il trattino basso (`calcola_totale`).",
+        "N806": "Le variabili dentro una funzione si scrivono in minuscolo: le maiuscole si usano per le costanti.",
+        "SIM110": "Questo ciclo rifà a mano `any()` o `all()`: con loro il codice è più corto e dice subito cosa controlla.",
+        "SIM108": "Questo if/else che assegna un valore si può scrivere su una riga: `x = a if condizione else b`.",
+        "UP032": 'Con una f-string (`f"Ciao {nome}"`) il testo è più facile da leggere di `.format()`.',
+        "PLR2004": "Questo numero nel codice non dice cosa significa: mettilo in una costante con un nome (`MAX_PRODOTTI = 10`).",
+        "BLE001": "`except Exception` cattura quasi tutto e può nascondere errori veri: scrivi gli errori che ti aspetti davvero.",
+        "B904": "Dentro un `except`, se lanci un errore nuovo scrivi `raise ... from errore`: così non perdi la causa vera.",
+        "C901": "Questa funzione ha troppi rami (if, for, while): dividila in funzioni più piccole, ognuna con un compito.",
+    },
+}
+
+
+class Consiglio(BaseModel):
+    riga: int
+    colonna: int
+    regola: str
+    tipo: Tipo
+    messaggio: str
+    link: str
+
+
+def regole_del_livello(livello: Livello) -> list[str]:
+    fino_a = LIVELLI.index(livello)
+    return [
+        codice
+        for codice, (livello_regola, _) in REGOLE.items()
+        if LIVELLI.index(livello_regola) <= fino_a
+    ]
+
+
+def consigli_di_stile(
+    codice: str, livello: Livello = "principiante", lingua: str = "it"
+) -> list[Consiglio]:
+    """Chiede a Ruff i consigli sul codice. Ruff legge il testo: non lo esegue mai."""
+    comando = [
+        sys.executable,
+        "-m",
+        "ruff",
+        "check",
+        "--isolated",
+        "--select",
+        ",".join(regole_del_livello(livello)),
+        "--output-format",
+        "json",
+        "-",
+    ]
+    try:
+        risultato = subprocess.run(
+            comando,
+            input=codice,
+            capture_output=True,
+            text=True,
+            timeout=TEMPO_MASSIMO,
+            check=False,  # pragma: no mutate (mutante equivalente: None fa lo stesso)
+        )
+    except subprocess.TimeoutExpired:
+        return []
+    # Ruff risponde 1 quando trova qualcosa: 0 = niente da dire, 2 = Ruff si è rotto.
+    if risultato.returncode != 1:
+        return []
+    frasi = FRASI[lingua]
+    return [
+        Consiglio(
+            riga=voce["location"]["row"],
+            colonna=voce["location"]["column"],
+            regola=voce["code"],
+            tipo=REGOLE[voce["code"]][1],
+            messaggio=frasi[voce["code"]],
+            link=voce["url"],
+        )
+        for voce in json.loads(risultato.stdout)
+    ]
