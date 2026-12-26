@@ -1,12 +1,20 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.consigli import Consiglio, Livello, consigli_di_stile
 from app.correttore import ErroreSintassi, controlla_sintassi
+from app.limite import (
+    FINESTRA_SECONDI,
+    RICHIESTE_AL_MINUTO,
+    LimiteRichieste,
+    ip_del_cliente,
+)
 
 app = FastAPI(title="correttore-codice")
 
 MAX_CARATTERI = 20_000
+
+limite = LimiteRichieste(RICHIESTE_AL_MINUTO, FINESTRA_SECONDI)
 
 
 class RichiestaCorrezione(BaseModel):
@@ -27,10 +35,28 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+# "pragma: no mutate" su Retry-After: mutmut prova "retry-after" e "RETRY-AFTER",
+# ma i nomi degli header HTTP non distinguono maiuscole e minuscole e Starlette
+# li scrive comunque in minuscolo. Nessun input cambia il risultato: mutante
+# equivalente vero.
+def controlla_limite(request: Request) -> None:
+    attesa = limite.attesa(ip_del_cliente(request))
+    if attesa:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Hai fatto troppe correzioni in poco tempo: riprova tra {attesa} secondi.",
+            headers={"Retry-After": str(attesa)},  # pragma: no mutate (vedi sopra)
+        )
+
+
 @app.post(
     "/correggi",
+    dependencies=[Depends(controlla_limite)],
     responses={
-        400: {"description": "Il corpo della richiesta non è testo UTF-8 valido"}
+        400: {"description": "Il corpo della richiesta non è testo UTF-8 valido"},
+        429: {
+            "description": "Troppe correzioni in poco tempo: aspetta i secondi indicati in Retry-After"
+        },
     },
 )
 def correggi(richiesta: RichiestaCorrezione) -> RispostaCorrezione:
