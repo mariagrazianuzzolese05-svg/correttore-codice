@@ -1,13 +1,16 @@
+import inspect
+
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from app.limite import (
     FINESTRA_SECONDI,
+    MAX_PERSONE_IN_MEMORIA,
     RICHIESTE_AL_MINUTO,
     LimiteRichieste,
     ip_del_cliente,
 )
-from app.main import app
+from app.main import app, controlla_limite
 
 
 class OrologioFinto:
@@ -28,6 +31,7 @@ def nuovo_limite() -> tuple[LimiteRichieste, OrologioFinto]:
 def test_valori_scelti() -> None:
     assert RICHIESTE_AL_MINUTO == 20
     assert FINESTRA_SECONDI == 60
+    assert MAX_PERSONE_IN_MEMORIA == 10_000
 
 
 def test_fino_al_massimo_passano_poi_si_aspetta() -> None:
@@ -95,6 +99,38 @@ def test_azzera_cancella_i_conteggi() -> None:
     assert limite.attesa("anna") == 0
 
 
+def test_chi_non_torna_viene_tolto_dalla_memoria() -> None:
+    orologio = OrologioFinto()
+    limite = LimiteRichieste(massimo=3, finestra=60, orologio=orologio, max_persone=2)
+    for chi in ["anna", "bruno", "carla"]:
+        limite.attesa(chi)
+    orologio.adesso += 60
+    limite.attesa("dario")
+    assert set(limite._richieste) == {"dario"}
+
+
+def test_chi_e_ancora_attivo_resta_in_memoria() -> None:
+    orologio = OrologioFinto()
+    limite = LimiteRichieste(massimo=3, finestra=60, orologio=orologio, max_persone=2)
+    limite.attesa("anna")
+    orologio.adesso += 30
+    limite.attesa("bruno")
+    limite.attesa("carla")
+    orologio.adesso += 30
+    limite.attesa("dario")
+    assert set(limite._richieste) == {"bruno", "carla", "dario"}
+
+
+def test_sotto_il_massimo_di_persone_non_si_pulisce() -> None:
+    orologio = OrologioFinto()
+    limite = LimiteRichieste(massimo=3, finestra=60, orologio=orologio, max_persone=2)
+    limite.attesa("anna")
+    limite.attesa("bruno")
+    orologio.adesso += 60
+    limite.attesa("carla")
+    assert set(limite._richieste) == {"anna", "bruno", "carla"}
+
+
 def test_ip_del_cliente() -> None:
     con_client = Request({"type": "http", "client": ("203.0.113.7", 5000)})
     senza_client = Request({"type": "http", "client": None})
@@ -132,6 +168,12 @@ def test_due_persone_diverse_non_si_bloccano_a_vicenda() -> None:
         anna.post("/correggi", json={"codice": "x = 1\n"})
     assert anna.post("/correggi", json={"codice": "x = 1\n"}).status_code == 429
     assert bruno.post("/correggi", json={"codice": "x = 1\n"}).status_code == 200
+
+
+def test_il_controllo_gira_una_richiesta_alla_volta() -> None:
+    # async def: FastAPI non la esegue in thread paralleli, quindi due richieste
+    # nello stesso istante non leggono insieme lo stesso conteggio.
+    assert inspect.iscoroutinefunction(controlla_limite)
 
 
 def test_healthz_non_ha_limite() -> None:

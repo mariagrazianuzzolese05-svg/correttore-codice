@@ -5,6 +5,7 @@ from app.consigli import Consiglio, Livello, consigli_di_stile
 from app.correttore import ErroreSintassi, controlla_sintassi
 from app.limite import (
     FINESTRA_SECONDI,
+    MESSAGGI,
     RICHIESTE_AL_MINUTO,
     LimiteRichieste,
     ip_del_cliente,
@@ -39,12 +40,15 @@ def health() -> dict[str, str]:
 # ma i nomi degli header HTTP non distinguono maiuscole e minuscole e Starlette
 # li scrive comunque in minuscolo. Nessun input cambia il risultato: mutante
 # equivalente vero.
-def controlla_limite(request: Request) -> None:
+# "async def": FastAPI la esegue nel ciclo principale, una richiesta alla volta,
+# invece che in thread paralleli; così due richieste nello stesso istante non
+# possono leggere insieme lo stesso conteggio.
+async def controlla_limite(request: Request) -> None:
     attesa = limite.attesa(ip_del_cliente(request))
     if attesa:
         raise HTTPException(
             status_code=429,
-            detail=f"Hai fatto troppe correzioni in poco tempo: riprova tra {attesa} secondi.",
+            detail=MESSAGGI["it"].format(secondi=attesa),
             headers={"Retry-After": str(attesa)},  # pragma: no mutate (vedi sopra)
         )
 
