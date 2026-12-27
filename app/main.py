@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 
 from app.consigli import Consiglio, Livello, consigli_di_stile
 from app.correttore import ErroreSintassi, controlla_sintassi
+from app.grandezza import MESSAGGIO, LimiteGrandezza
 from app.limite import (
     FINESTRA_SECONDI,
     MESSAGGI,
@@ -12,6 +13,7 @@ from app.limite import (
 )
 
 app = FastAPI(title="correttore-codice")
+app.add_middleware(LimiteGrandezza)
 
 MAX_CARATTERI = 20_000
 
@@ -58,6 +60,7 @@ async def controlla_limite(request: Request) -> None:
     dependencies=[Depends(controlla_limite)],
     responses={
         400: {"description": "Il corpo della richiesta non è testo UTF-8 valido"},
+        413: {"description": MESSAGGIO},
         429: {
             "description": "Troppe correzioni in poco tempo: aspetta i secondi indicati in Retry-After"
         },

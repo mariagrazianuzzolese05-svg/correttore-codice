@@ -235,6 +235,9 @@
           "400": {
             "description": "Il corpo della richiesta non è testo UTF-8 valido"
           },
+          "413": {
+            "description": "La richiesta è troppo grande: il codice può avere al massimo 20.000 caratteri."
+          },
           "422": {
             "content": {
               "application/json": {

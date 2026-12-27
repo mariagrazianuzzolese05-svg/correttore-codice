@@ -34,6 +34,8 @@ ESEMPI: list[tuple[str, Livello, str, str]] = [
         "class A:\n    def add(prodotto):\n        return prodotto\n",
     ),
     ("F821", "principiante", "si rompe", "def f():\n    return prodotti\n"),
+    ("W605", "principiante", "si rompe", 'x = "\\d"\n'),
+    ("F632", "principiante", "si rompe", "def f(x):\n    return x is 1\n"),
     ("B007", "intermedio", "stile", "for i in range(3):\n    print(1)\n"),
     ("SIM118", "intermedio", "stile", "def f(k, d):\n    return k in d.keys()\n"),
     (
@@ -119,9 +121,9 @@ def test_ogni_regola_ha_un_esempio_e_una_frase() -> None:
 
 
 def test_regole_del_livello_si_sommano() -> None:
-    assert len(regole_del_livello("principiante")) == 10
-    assert len(regole_del_livello("intermedio")) == 17
-    assert len(regole_del_livello("avanzato")) == 24
+    assert len(regole_del_livello("principiante")) == 12
+    assert len(regole_del_livello("intermedio")) == 19
+    assert len(regole_del_livello("avanzato")) == 26
 
 
 def test_consiglio_completo_con_riga_colonna_e_link() -> None:

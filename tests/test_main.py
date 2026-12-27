@@ -1,5 +1,8 @@
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.correttore import controlla_sintassi
@@ -144,3 +147,44 @@ def test_codice_di_un_solo_carattere_viene_accettato() -> None:
     risposta = client.post("/correggi", json={"codice": "x"})
     assert risposta.status_code == 200
     assert risposta.json()["valido"] is True
+
+
+# Errori che ast.parse non vede: Python li trova quando compila, prima di eseguire.
+ERRORI_CHE_AST_NON_VEDE = [
+    "return 5\n",
+    "break\n",
+    "def f(a, a):\n    pass\n",
+    "nonlocal x\n",
+    "def f():\n    x = 1\n    global x\n",
+    "await f()\n",
+    "yield 1\n",
+]
+
+
+@pytest.mark.parametrize("codice", ERRORI_CHE_AST_NON_VEDE)
+def test_stesso_errore_che_da_python(codice: str) -> None:
+    with pytest.raises(SyntaxError) as errore_di_python:
+        compile(codice, "<codice>", "exec", dont_inherit=True)
+    risposta = client.post("/correggi", json={"codice": codice})
+    assert risposta.json()["valido"] is False
+    assert risposta.json()["errori"][0]["messaggio"] == errore_di_python.value.msg
+
+
+def test_gli_avvisi_di_python_diventano_consigli_non_errori() -> None:
+    codice = 'x = "\\d"\nif x is 1:\n    pass\n'
+    dati = client.post("/correggi", json={"codice": codice}).json()
+    assert dati["valido"] is True
+    assert [c["regola"] for c in dati["consigli"]] == ["W605", "F632"]
+
+
+def test_gli_avvisi_non_finiscono_nel_log_del_server() -> None:
+    # Fuori da pytest, come gira l'app online: nessun avviso scritto in stderr.
+    programma = (
+        "from app.correttore import controlla_sintassi; "
+        "print(controlla_sintassi('x = \"\\\\d\"'))"
+    )
+    risultato = subprocess.run(
+        [sys.executable, "-c", programma], capture_output=True, text=True, check=True
+    )
+    assert risultato.stdout == "[]\n"
+    assert risultato.stderr == ""

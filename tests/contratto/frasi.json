@@ -11,6 +11,7 @@
     "E722": "Un `except` senza tipo cattura tutto, anche Ctrl+C, e nasconde gli errori veri: scrivi quale errore ti aspetti.",
     "E741": "Questo nome si confonde con un numero o con un'altra lettera (l, O, I): usa un nome che dice cosa contiene.",
     "F401": "Importi qualcosa che non usi: puoi togliere questa riga, il codice resta più pulito.",
+    "F632": "`is` controlla se sono lo stesso oggetto, non se hanno lo stesso valore: per confrontare numeri e testi usa `==`.",
     "F811": "Questo nome era già definito più sopra e la prima versione si perde: viene usata solo l'ultima.",
     "F821": "Questo nome non esiste qui: se è un dato dell'oggetto serve `self.` davanti, altrimenti controlla come l'hai scritto.",
     "F841": "Crei questa variabile ma non la usi mai: se il valore non ti serve, non salvarlo.",
@@ -23,6 +24,7 @@
     "SIM108": "Questo if/else che assegna un valore si può scrivere su una riga: `x = a if condizione else b`.",
     "SIM110": "Questo ciclo rifà a mano `any()` o `all()`: con loro il codice è più corto e dice subito cosa controlla.",
     "SIM118": "Per sapere se una chiave è nel dict basta `chiave in d`: `.keys()` non serve.",
-    "UP032": "Con una f-string (`f\"Ciao {nome}\"`) il testo è più facile da leggere di `.format()`."
+    "UP032": "Con una f-string (`f\"Ciao {nome}\"`) il testo è più facile da leggere di `.format()`.",
+    "W605": "In una stringa questa barra rovesciata non forma un carattere speciale valido: oggi Python la lascia passare con un avviso, in futuro darà errore. Scrivi due barre (`\\\\d`) oppure una stringa grezza (`r\"\\d\"`)."
   }
 }
