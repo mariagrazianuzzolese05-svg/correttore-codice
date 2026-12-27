@@ -1,5 +1,6 @@
 import inspect
 
+import pytest
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
@@ -10,7 +11,7 @@ from app.limite import (
     LimiteRichieste,
     ip_del_cliente,
 )
-from app.main import app, controlla_limite
+from app.main import app, controlla_limite, limite
 
 
 class OrologioFinto:
@@ -149,7 +150,9 @@ def test_ip_falso_nell_intestazione_non_viene_usato() -> None:
     assert ip_del_cliente(richiesta) == "203.0.113.7"
 
 
-def test_la_ventunesima_correzione_da_429() -> None:
+def test_la_ventunesima_correzione_da_429(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Orologio fermo: il risultato non dipende da quanto ci mettono le 20 correzioni.
+    monkeypatch.setattr(limite, "orologio", OrologioFinto())
     client = TestClient(app)
     for _ in range(20):
         assert client.post("/correggi", json={"codice": "x = 1\n"}).status_code == 200

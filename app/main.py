@@ -1,8 +1,10 @@
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.avvisi import avvisi_di_python, togli_doppioni
 from app.consigli import Consiglio, Livello, consigli_di_stile
 from app.correttore import ErroreSintassi, controlla_sintassi
+from app.grandezza import MESSAGGIO, LimiteGrandezza
 from app.limite import (
     FINESTRA_SECONDI,
     MESSAGGI,
@@ -12,6 +14,7 @@ from app.limite import (
 )
 
 app = FastAPI(title="correttore-codice")
+app.add_middleware(LimiteGrandezza)
 
 MAX_CARATTERI = 20_000
 
@@ -58,6 +61,7 @@ async def controlla_limite(request: Request) -> None:
     dependencies=[Depends(controlla_limite)],
     responses={
         400: {"description": "Il corpo della richiesta non è testo UTF-8 valido"},
+        413: {"description": MESSAGGIO},
         429: {
             "description": "Troppe correzioni in poco tempo: aspetta i secondi indicati in Retry-After"
         },
@@ -74,4 +78,6 @@ def correggi_codice(codice: str, livello: Livello) -> RispostaCorrezione:
     if errori:
         return RispostaCorrezione(valido=False, errori=errori, consigli=[])
     consigli = consigli_di_stile(codice, livello)
-    return RispostaCorrezione(valido=True, errori=[], consigli=consigli)
+    avvisi = togli_doppioni(consigli, avvisi_di_python(codice))
+    tutti = sorted(consigli + avvisi, key=lambda c: (c.riga, c.colonna))
+    return RispostaCorrezione(valido=True, errori=[], consigli=tutti)
