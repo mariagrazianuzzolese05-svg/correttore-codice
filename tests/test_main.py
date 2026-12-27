@@ -188,3 +188,17 @@ def test_gli_avvisi_non_finiscono_nel_log_del_server() -> None:
     )
     assert risultato.stdout == "[]\n"
     assert risultato.stderr == ""
+
+
+def test_gli_avvisi_senza_consiglio_arrivano_in_inglese() -> None:
+    codice = 'x = 1\ny = "\\d" + [1, 2](3)\n'
+    risposta = client.post("/correggi", json={"codice": codice})
+    assert risposta.status_code == 200
+    dati = risposta.json()
+    assert dati["valido"] is True
+    # In ordine di riga e, sulla stessa riga, di colonna (Python dice sempre 1).
+    assert [(c["riga"], c["colonna"], c["regola"]) for c in dati["consigli"]] == [
+        (2, 1, "python"),
+        (2, 6, "W605"),
+    ]
+    assert dati["consigli"][0]["messaggio"].startswith("'list' object is not callable")

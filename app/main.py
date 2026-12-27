@@ -1,6 +1,7 @@
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.avvisi import avvisi_di_python, togli_doppioni
 from app.consigli import Consiglio, Livello, consigli_di_stile
 from app.correttore import ErroreSintassi, controlla_sintassi
 from app.grandezza import MESSAGGIO, LimiteGrandezza
@@ -77,4 +78,6 @@ def correggi_codice(codice: str, livello: Livello) -> RispostaCorrezione:
     if errori:
         return RispostaCorrezione(valido=False, errori=errori, consigli=[])
     consigli = consigli_di_stile(codice, livello)
-    return RispostaCorrezione(valido=True, errori=[], consigli=consigli)
+    avvisi = togli_doppioni(consigli, avvisi_di_python(codice))
+    tutti = sorted(consigli + avvisi, key=lambda c: (c.riga, c.colonna))
+    return RispostaCorrezione(valido=True, errori=[], consigli=tutti)
