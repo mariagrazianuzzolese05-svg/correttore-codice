@@ -138,3 +138,9 @@ def test_livello_che_non_esiste_da_422() -> None:
         "/correggi", json={"codice": "x = 1\n", "livello": "esperto"}
     )
     assert risposta.status_code == 422
+
+
+def test_codice_di_un_solo_carattere_viene_accettato() -> None:
+    risposta = client.post("/correggi", json={"codice": "x"})
+    assert risposta.status_code == 200
+    assert risposta.json()["valido"] is True

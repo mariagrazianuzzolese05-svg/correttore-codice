@@ -64,8 +64,14 @@ async def controlla_limite(request: Request) -> None:
     },
 )
 def correggi(richiesta: RichiestaCorrezione) -> RispostaCorrezione:
-    errori = controlla_sintassi(richiesta.codice)
+    return correggi_codice(richiesta.codice, richiesta.livello)
+
+
+# Le funzioni con @app.get / @app.post solo chiamano una funzione normale:
+# mutmut salta le funzioni con decoratore, così la logica viene mutata lo stesso.
+def correggi_codice(codice: str, livello: Livello) -> RispostaCorrezione:
+    errori = controlla_sintassi(codice)
     if errori:
         return RispostaCorrezione(valido=False, errori=errori, consigli=[])
-    consigli = consigli_di_stile(richiesta.codice, richiesta.livello)
+    consigli = consigli_di_stile(codice, livello)
     return RispostaCorrezione(valido=True, errori=[], consigli=consigli)

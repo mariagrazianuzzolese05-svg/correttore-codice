@@ -4,16 +4,26 @@ on:
     branches: [main]
   pull_request:
 
+# Il token della CI può solo leggere il repo.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      # Azioni fissate al codice esatto (SHA), non al nome della versione.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.14"
-      - run: pip install -r requirements-dev.txt
+      - run: pip install -r requirements-dev.lock
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy --strict app tests
-      - run: pytest --cov=app --cov-branch --cov-report=term-missing --cov-fail-under=90
+      - run: pytest --cov=app --cov-branch --cov-report=term-missing --cov-fail-under=100
+      - name: mutmut (nessun mutante vivo)
+        run: |
+          mutmut run
+          mutmut results
+          test -z "$(mutmut results)"
