@@ -28,12 +28,19 @@ def funzioni_con_decoratore() -> list[
     return trovate
 
 
+def e_un_nome(nodo: ast.expr) -> bool:
+    return isinstance(nodo, ast.Name | ast.Attribute)
+
+
 def e_solo_un_return_semplice(funzione: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     if len(funzione.body) != 1 or not isinstance(funzione.body[0], ast.Return):
         return False
     valore = funzione.body[0].value
+    if isinstance(valore, ast.Await):
+        valore = valore.value
     if isinstance(valore, ast.Call):
-        return all(isinstance(a, ast.Attribute | ast.Name) for a in valore.args)
+        argomenti = valore.args + [k.value for k in valore.keywords]
+        return e_un_nome(valore.func) and all(e_un_nome(a) for a in argomenti)
     try:
         ast.literal_eval(valore)  # type: ignore[arg-type]
     except ValueError:
@@ -70,8 +77,27 @@ def calcolo(r):
 @app.post("/z")
 def chiamata_con_calcolo(r):
     return f(r.a + 1)
+
+@app.post("/k")
+def calcolo_in_un_argomento_con_nome(r):
+    return f(a=r.a + 1)
+
+@app.post("/l")
+def funzione_scritta_dentro_la_rotta(r):
+    return (lambda: r.a + 1)()
+
+@app.post("/ok1")
+def chiamata_semplice(r):
+    return f(r.a, b=r.b)
+
+@app.post("/ok2")
+async def chiamata_semplice_con_await(r):
+    return await f(r)
 """
     funzioni = [
-        n for n in ast.walk(ast.parse(codice)) if isinstance(n, ast.FunctionDef)
+        n
+        for n in ast.walk(ast.parse(codice))
+        if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)
     ]
-    assert [e_solo_un_return_semplice(f) for f in funzioni] == [False, False, False]
+    risultati = [e_solo_un_return_semplice(f) for f in funzioni]
+    assert risultati == [False, False, False, False, False, True, True]

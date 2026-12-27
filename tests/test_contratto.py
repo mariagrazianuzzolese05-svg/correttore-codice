@@ -6,6 +6,10 @@ test confrontano tutto con una copia salvata in tests/contratto/: se qualcosa
 cambia per sbaglio la CI diventa rossa. Se cambia apposta, si rigenerano i file:
 
     python -m tests.test_contratto
+
+Lo schema lo scrive FastAPI: anche aggiornando FastAPI può cambiare senza che
+cambi il nostro codice. La CI rossa avvisa: si guarda la differenza e, se va
+bene, si rigenera.
 """
 
 import json
