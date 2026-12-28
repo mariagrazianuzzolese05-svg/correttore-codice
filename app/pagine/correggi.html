@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correttore di codice · correggi</title>
+</head>
+<body>
+<header>
+  <a href="/" class="logo">correttore<span>.</span></a>
+  <nav aria-label="Pagine">
+    <a href="/" aria-current="page">Correggi</a>
+    <a href="/come-funziona">Come funziona</a>
+    <a href="https://github.com/mariagrazianuzzolese05-svg/correttore-codice">GitHub</a>
+    <button type="button" id="cambia-tema" aria-label="Passa al tema scuro"></button>
+  </nav>
+</header>
+
+<main class="correggi">
+  <section aria-labelledby="titolo-codice">
+    <h1 id="titolo-codice">Incolla il tuo codice Python</h1>
+    <p>Ti dico cosa non va, in ordine di importanza, e come correggerlo. Il codice non viene mai eseguito.</p>
+
+    <label for="codice" class="solo-lettori">Il tuo codice</label>
+    <textarea id="codice" name="codice" maxlength="100000" spellcheck="false" autocomplete="off" autocapitalize="off" rows="16"></textarea>
+
+    <!-- Dopo "Correggi": il codice con i numeri di riga, per "Vai alla riga N". -->
+    <div id="codice-letto" class="codice" hidden></div>
+
+    <div class="azioni">
+      <button type="button" id="correggi">Correggi</button>
+      <button type="button" id="modifica" hidden>Modifica il codice</button>
+      <span id="caratteri" aria-live="polite">0 / 100.000 caratteri</span>
+    </div>
+  </section>
+
+  <section id="risultati" aria-labelledby="titolo-risultati" aria-live="polite">
+    <h2 id="titolo-risultati">Cosa correggere</h2>
+    <p id="vuoto">Premi <strong>Correggi</strong>: qui trovi prima gli errori, poi quello che può rompersi, poi i consigli.</p>
+    <div id="esito" hidden>
+      <strong id="esito-titolo"></strong>
+      <span id="esito-testo"></span>
+    </div>
+    <p id="fatto" hidden></p>
+    <div id="voci"></div>
+  </section>
+</main>
+
+<!-- Una riga del codice letto. -->
+<template id="modello-riga">
+  <div class="riga"><span class="numero"></span><span class="testo"></span></div>
+</template>
+
+<!-- Una voce della lista "Cosa correggere". -->
+<template id="modello-voce">
+  <article class="voce">
+    <div class="testa">
+      <span class="etichetta"></span>
+      <a class="vai" href="#">Vai alla riga</a>
+    </div>
+    <span class="stessa-riga" hidden></span>
+    <code class="python" lang="en" hidden></code>
+    <p class="messaggio"></p>
+    <div class="prima-e-dopo">
+      <span class="titoletto">Hai scritto</span>
+      <pre class="prima"></pre>
+      <span class="titoletto">Prova così</span>
+      <pre class="dopo"></pre>
+    </div>
+    <div class="bottoni">
+      <button type="button" class="applica" hidden>Correggi la riga così</button>
+      <button type="button" class="apri-perche" aria-expanded="false" hidden>Perché?</button>
+    </div>
+    <p class="perche" hidden></p>
+  </article>
+</template>
+
+<footer>v0.1 · Il codice non viene salvato · Progetto open source (AGPL)</footer>
+</body>
+</html>

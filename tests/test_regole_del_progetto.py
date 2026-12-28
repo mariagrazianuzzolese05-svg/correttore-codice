@@ -51,7 +51,12 @@ def e_solo_un_return_semplice(funzione: ast.FunctionDef | ast.AsyncFunctionDef) 
 
 def test_le_rotte_ci_sono() -> None:
     nomi = [nome for nome, _ in funzioni_con_decoratore()]
-    assert nomi == ["main.py:health", "main.py:correggi"]
+    assert nomi == [
+        "main.py:health",
+        "main.py:home",
+        "main.py:come_funziona",
+        "main.py:correggi",
+    ]
 
 
 def test_le_rotte_contengono_solo_un_return_semplice() -> None:
