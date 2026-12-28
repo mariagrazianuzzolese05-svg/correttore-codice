@@ -7,15 +7,20 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from app.grandezza import MAX_BYTE, MESSAGGIO, LimiteGrandezza
-from app.main import MAX_CARATTERI, app
+from app.grandezza import MAX_BYTE, MAX_CARATTERI, MESSAGGIO, LimiteGrandezza
+from app.main import app
 
 client = TestClient(app)
 JSON = {"content-type": "application/json"}
 
 
 def test_valore_scelto() -> None:
-    assert MAX_BYTE == 256 * 1024
+    assert MAX_CARATTERI == 100_000
+    assert MAX_BYTE == 12 * 100_000 + 1024
+    assert MESSAGGIO == (
+        "La richiesta è troppo grande: il codice può avere al massimo "
+        "100.000 caratteri."
+    )
 
 
 def test_richiesta_dichiarata_troppo_grande_da_413() -> None:
@@ -50,7 +55,7 @@ def test_richiesta_a_pezzi_al_massimo_esatto_non_da_413() -> None:
 
 
 def test_il_codice_piu_pesante_possibile_passa() -> None:
-    # 20.000 emoji scritte nel JSON come \ud83d\ude00: 12 byte l'una.
+    # 100.000 emoji scritte nel JSON come \ud83d\ude00: 12 byte l'una.
     corpo = json.dumps({"codice": "😀" * MAX_CARATTERI})
     assert len(corpo.encode()) > 12 * MAX_CARATTERI
     assert client.post("/correggi", content=corpo, headers=JSON).status_code == 200

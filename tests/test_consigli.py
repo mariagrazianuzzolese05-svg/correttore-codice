@@ -3,6 +3,7 @@ from typing import Any
 
 import pytest
 
+from app import consigli
 from app.consigli import (
     FRASI,
     REGOLE,
@@ -11,6 +12,10 @@ from app.consigli import (
     consigli_di_stile,
     regole_del_livello,
 )
+from app.correzioni import A_CAPO, inizi_delle_righe
+from app.spiegazioni import ESEMPI as ESEMPI_NOSTRI
+from app.spiegazioni import PERCHE
+from app.voci import Correzione
 
 # Un esempio di codice per ogni regola: (regola, livello, tipo, codice).
 ESEMPI: list[tuple[str, Livello, str, str]] = [
@@ -128,6 +133,46 @@ def test_ogni_regola_ha_un_esempio_e_una_frase() -> None:
     assert {r for r, *_ in ESEMPI} == set(REGOLE) == set(FRASI["it"])
 
 
+def test_ogni_regola_ha_il_perche_e_un_esempio_nostro() -> None:
+    assert set(PERCHE["it"]) == set(ESEMPI_NOSTRI["it"]) == set(REGOLE)
+    for prima, dopo in ESEMPI_NOSTRI["it"].values():
+        assert prima != dopo
+
+
+# Le regole che negli esempi qui sopra Ruff sa correggere da solo.
+CORRETTE_DA_RUFF = {
+    "F401", "F841", "E711", "E712", "B006", "N805", "W605", "F632",
+    "B007", "SIM118", "SIM102", "RET505", "C416", "SIM110", "SIM108", "UP032",
+}  # fmt: skip
+
+
+def applica(codice: str, correzione: Correzione) -> str:
+    """Fa quello che farà la pagina: cambia solo le righe da_riga..a_riga."""
+    righe = A_CAPO.split(codice)
+    nuove = correzione.dopo.split("\n") if correzione.dopo else []
+    return "\n".join(
+        righe[: correzione.da_riga - 1] + nuove + righe[correzione.a_riga :]
+    )
+
+
+@pytest.mark.parametrize(("regola", "livello", "tipo", "codice"), ESEMPI)
+def test_correzione_di_ruff_oppure_esempio_nostro(
+    regola: str, livello: Livello, tipo: str, codice: str
+) -> None:
+    voce = next(v for v in consigli_di_stile(codice, "avanzato") if v.regola == regola)
+    assert voce.perche == PERCHE["it"][regola]
+    if regola in CORRETTE_DA_RUFF:
+        assert voce.esempio is None
+        assert voce.correzione is not None
+        corretto = applica(codice, voce.correzione)
+        compile(corretto, "<codice>", "exec")
+        assert regola not in {v.regola for v in consigli_di_stile(corretto, "avanzato")}
+    else:
+        assert voce.correzione is None
+        assert voce.esempio is not None
+        assert (voce.esempio.prima, voce.esempio.dopo) == ESEMPI_NOSTRI["it"][regola]
+
+
 def test_regole_del_livello_si_sommano() -> None:
     assert len(regole_del_livello("principiante")) == 15
     assert len(regole_del_livello("intermedio")) == 22
@@ -140,10 +185,39 @@ def test_consiglio_completo_con_riga_colonna_e_link() -> None:
         {
             "riga": 2,
             "colonna": 8,
-            "regola": "F401",
             "tipo": "stile",
+            "regola": "F401",
             "messaggio": FRASI["it"]["F401"],
+            "messaggio_python": None,
+            "perche": PERCHE["it"]["F401"],
+            "testo_riga": "import os",
+            "correzione": {
+                "da_riga": 2,
+                "a_riga": 2,
+                "prima": "import os",
+                "dopo": "",
+            },
+            "esempio": None,
             "link": "https://docs.astral.sh/ruff/rules/unused-import",
+        }
+    ]
+
+
+def test_consiglio_con_esempio_e_testo_della_riga() -> None:
+    consigli = consigli_di_stile("x = 1\nl = 2\ny = 3\n")
+    assert [c.model_dump() for c in consigli] == [
+        {
+            "riga": 2,
+            "colonna": 1,
+            "tipo": "stile",
+            "regola": "E741",
+            "messaggio": FRASI["it"]["E741"],
+            "messaggio_python": None,
+            "perche": PERCHE["it"]["E741"],
+            "testo_riga": "l = 2",
+            "correzione": None,
+            "esempio": {"prima": "l = [3, 5]", "dopo": "voti = [3, 5]"},
+            "link": "https://docs.astral.sh/ruff/rules/ambiguous-variable-name",
         }
     ]
 
@@ -197,3 +271,21 @@ def test_se_ruff_si_rompe_nessun_consiglio(monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr(subprocess, "run", finto_run)
     assert consigli_di_stile("import os\n") == []
+
+
+def test_le_righe_si_contano_una_volta_sola_per_tutte_le_voci(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Con 10.000 voci, ricontare le righe di 100.000 caratteri per ogni voce
+    # porta la correzione da 1 a 20 secondi. Il test conta le chiamate, non il
+    # tempo: così non dipende da quanto è veloce il computer.
+    chiamate = []
+
+    def conta(codice: str) -> list[int]:
+        chiamate.append(codice)
+        return inizi_delle_righe(codice)
+
+    monkeypatch.setattr(consigli, "inizi_delle_righe", conta)
+    voci = consigli_di_stile("import os\nimport re\nimport sys\n")
+    assert len(voci) == 3
+    assert len(chiamate) == 1

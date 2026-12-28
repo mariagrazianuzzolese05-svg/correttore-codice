@@ -2,9 +2,15 @@ import json
 import subprocess
 import sys
 
-from app.consigli import TEMPO_MASSIMO, Consiglio
+from app.consigli import TEMPO_MASSIMO
+from app.correzioni import A_CAPO
+from app.voci import Voce
 
 LINK = "https://docs.python.org/3/library/exceptions.html#SyntaxWarning"
+MESSAGGIO = (
+    "Python avvisa che questa riga può rompersi o fare una cosa diversa da quella "
+    "che pensi: il messaggio di Python dice cosa ha visto."
+)
 
 # Gli avvisi di Python che Ruff segnala già con un consiglio in italiano.
 # Per ognuno: la regola di Ruff e un pezzo del testo dell'avviso di Python.
@@ -28,7 +34,7 @@ print(json.dumps([[a.lineno, str(a.message)] for a in avvisi]))
 """
 
 
-def avvisi_di_python(codice: str) -> list[Consiglio]:
+def avvisi_di_python(codice: str) -> list[Voce]:
     """Gli avvisi di Python sul codice (già valido), nel suo inglese, per riga.
 
     Python non dice la colonna di un avviso: si indica l'inizio della riga.
@@ -46,13 +52,19 @@ def avvisi_di_python(codice: str) -> list[Consiglio]:
         return []
     if risultato.returncode != 0:
         return []
+    righe = A_CAPO.split(codice)
     return [
-        Consiglio(
+        Voce(
             riga=riga,
             colonna=1,
-            regola="python",
             tipo="si rompe",
-            messaggio=testo,
+            regola="python",
+            messaggio=MESSAGGIO,
+            messaggio_python=testo,
+            perche=None,
+            testo_riga=righe[riga - 1],
+            correzione=None,
+            esempio=None,
             link=LINK,
         )
         # Lo stesso avviso sulla stessa riga (es. `[1](2) + [1](2)`) una volta sola.
@@ -60,9 +72,7 @@ def avvisi_di_python(codice: str) -> list[Consiglio]:
     ]
 
 
-def togli_doppioni(
-    consigli: list[Consiglio], avvisi: list[Consiglio]
-) -> list[Consiglio]:
+def togli_doppioni(consigli: list[Voce], avvisi: list[Voce]) -> list[Voce]:
     """Toglie gli avvisi di Python che Ruff ha già spiegato sulla stessa riga."""
     gia_spiegati = {
         (c.riga, COPERTI_DA_RUFF[c.regola])
@@ -73,6 +83,7 @@ def togli_doppioni(
         a
         for a in avvisi
         if not any(
-            riga == a.riga and pezzo in a.messaggio for riga, pezzo in gia_spiegati
+            riga == a.riga and pezzo in str(a.messaggio_python)
+            for riga, pezzo in gia_spiegati
         )
     ]

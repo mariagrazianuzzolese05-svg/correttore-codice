@@ -1,4 +1,4 @@
-"""Il "contratto" pubblico dell'app: schema dell'API e frasi per chi impara.
+"""Il "contratto" pubblico dell'app: schema dell'API e testi per chi impara.
 
 mutmut non muta le funzioni con decoratore né quello che sta fuori dalle
 funzioni (campi dei modelli, testi della documentazione, dizionari). Questi
@@ -16,12 +16,26 @@ import json
 from pathlib import Path
 from typing import Any
 
+from app import avvisi, correttore, grandezza
 from app.consigli import FRASI
 from app.main import app
+from app.spiegazioni import ESEMPI, PERCHE
 
 CARTELLA = Path(__file__).parent / "contratto"
 SCHEMA = CARTELLA / "openapi.json"
-FRASI_SALVATE = CARTELLA / "frasi.json"
+TESTI_SALVATI = CARTELLA / "testi.json"
+TESTI = {
+    "frasi": FRASI,
+    "perche": PERCHE,
+    "esempi": ESEMPI,
+    "messaggi": {
+        "sintassi": correttore.NON_SI_LEGGE,
+        "troppo complesso": correttore.TROPPO_COMPLESSO,
+        "avviso di python": avvisi.MESSAGGIO,
+        "troppo grande": grandezza.MESSAGGIO,
+    },
+    "link": {"sintassi": correttore.LINK, "avviso di python": avvisi.LINK},
+}
 
 
 def leggi(file: Path) -> Any:
@@ -37,11 +51,12 @@ def test_lo_schema_dell_api_non_cambia_per_sbaglio() -> None:
     assert app.openapi() == leggi(SCHEMA)
 
 
-def test_le_frasi_non_cambiano_per_sbaglio() -> None:
-    assert leggi(FRASI_SALVATE) == FRASI
+def test_i_testi_non_cambiano_per_sbaglio() -> None:
+    # In JSON le coppie (prima, dopo) degli esempi diventano liste.
+    assert leggi(TESTI_SALVATI) == json.loads(json.dumps(TESTI))
 
 
 if __name__ == "__main__":
     scrivi(SCHEMA, app.openapi())
-    scrivi(FRASI_SALVATE, FRASI)
-    print("Aggiornati", SCHEMA.name, "e", FRASI_SALVATE.name)
+    scrivi(TESTI_SALVATI, TESTI)
+    print("Aggiornati", SCHEMA.name, "e", TESTI_SALVATI.name)

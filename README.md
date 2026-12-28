@@ -10,8 +10,9 @@ Paste Python code: it finds syntax errors with Python's own compiler (`compile`,
 
 ## How it works (v0.1)
 - `POST /correggi` receives code and checks it with `compile`: the same check Python does before running code, but the code is never run. No LLM.
-- Requests larger than 256 KB are refused with 413 before being read.
-- Python warnings on valid code (for example `assert (x, "msg")`, always true) come back as tips: in Italian when a Ruff rule explains them, otherwise with Python's own English message.
+- Code can be up to 100,000 characters (about 2,000 lines). Longer code gets 422; requests larger than 1,201,024 bytes are refused with 413 before being read.
+- The answer is one ordered list (`voci`): syntax errors first, then what can break the program, then style tips (Ruff). Each tip has an Italian explanation (`perche`) and either Ruff's fix for the lines you wrote (`correzione`) or an example written by us (`esempio`).
+- Python warnings on valid code (for example `assert (x, "msg")`, always true) come back in the same list: in Italian when a Ruff rule explains them, otherwise with Python's own English message (`messaggio_python`).
 - Tested with pytest and Schemathesis, checked by GitHub Actions on every pull request.
 - `main` is protected: changes go through pull requests with green CI.
 

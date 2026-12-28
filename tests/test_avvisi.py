@@ -6,10 +6,12 @@ import pytest
 
 from app.avvisi import (
     COPERTI_DA_RUFF,
+    MESSAGGIO,
     avvisi_di_python,
     togli_doppioni,
 )
-from app.consigli import REGOLE, Consiglio
+from app.consigli import REGOLE
+from app.voci import Voce
 from tests.test_consigli import ESEMPI
 
 
@@ -21,13 +23,18 @@ def avvisi_veri(codice: str) -> list[tuple[int, str]]:
     return sorted((a.lineno, str(a.message)) for a in avvisi)
 
 
-def consiglio(riga: int, regola: str, messaggio: str = "m") -> Consiglio:
-    return Consiglio(
+def consiglio(riga: int, regola: str, messaggio_python: str | None = None) -> Voce:
+    return Voce(
         riga=riga,
         colonna=1,
-        regola=regola,
         tipo="si rompe",
-        messaggio=messaggio,
+        regola=regola,
+        messaggio="m",
+        messaggio_python=messaggio_python,
+        perche=None,
+        testo_riga="",
+        correzione=None,
+        esempio=None,
         link="",
     )
 
@@ -39,13 +46,19 @@ NON_COPERTI = "x = [1, 2](3)\ny = 1if x else 2\n"
 def test_gli_avvisi_arrivano_come_li_dice_python() -> None:
     attesi = avvisi_veri(NON_COPERTI)
     assert len(attesi) == 2
+    righe = NON_COPERTI.split("\n")
     assert avvisi_di_python(NON_COPERTI) == [
-        Consiglio(
+        Voce(
             riga=riga,
             colonna=1,
-            regola="python",
             tipo="si rompe",
-            messaggio=testo,
+            regola="python",
+            messaggio=MESSAGGIO,
+            messaggio_python=testo,
+            perche=None,
+            testo_riga=righe[riga - 1],
+            correzione=None,
+            esempio=None,
             link="https://docs.python.org/3/library/exceptions.html#SyntaxWarning",
         )
         for riga, testo in attesi

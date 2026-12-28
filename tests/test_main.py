@@ -5,8 +5,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.correttore import controlla_sintassi
-from app.main import MAX_CARATTERI, app
+from app.correttore import LINK, NON_SI_LEGGE, TROPPO_COMPLESSO, controlla_sintassi
+from app.grandezza import MAX_CARATTERI
+from app.main import ORDINE, app
 
 client = TestClient(app)
 
@@ -22,7 +23,7 @@ def test_codice_giusto_nessun_errore() -> None:
         "/correggi", json={"codice": "def somma(a, b):\n    return a + b\n"}
     )
     assert risposta.status_code == 200
-    assert risposta.json() == {"valido": True, "errori": [], "consigli": []}
+    assert risposta.json() == {"valido": True, "voci": []}
 
 
 def test_mancano_i_due_punti_errore_alla_riga_1() -> None:
@@ -30,19 +31,28 @@ def test_mancano_i_due_punti_errore_alla_riga_1() -> None:
     dati = risposta.json()
     assert risposta.status_code == 200
     assert dati["valido"] is False
-    assert dati["errori"][0] == {
-        "riga": 1,
-        "colonna": 8,
-        "messaggio": "expected ':'",
-        "testo_riga": "def f()",
-    }
+    assert dati["voci"] == [
+        {
+            "riga": 1,
+            "colonna": 8,
+            "tipo": "errore",
+            "regola": "sintassi",
+            "messaggio": NON_SI_LEGGE,
+            "messaggio_python": "expected ':'",
+            "perche": None,
+            "testo_riga": "def f()",
+            "correzione": None,
+            "esempio": None,
+            "link": LINK,
+        }
+    ]
 
 
 def test_indentazione_sbagliata_errore_alla_riga_2() -> None:
     risposta = client.post("/correggi", json={"codice": "def f():\nreturn 1\n"})
     dati = risposta.json()
     assert dati["valido"] is False
-    assert dati["errori"][0]["riga"] == 2
+    assert dati["voci"][0]["riga"] == 2
 
 
 def test_codice_vuoto_da_422() -> None:
@@ -71,8 +81,19 @@ def test_codice_annidato_troppo_non_fa_crollare() -> None:
 def test_codice_troppo_complesso_da_messaggio_chiaro() -> None:
     errori = controlla_sintassi("-" * 19_999 + "1")
     assert len(errori) == 1
-    assert errori[0].messaggio == "Codice troppo complesso o non leggibile"
-    assert errori[0].riga is None
+    assert errori[0].model_dump() == {
+        "riga": None,
+        "colonna": None,
+        "tipo": "errore",
+        "regola": "sintassi",
+        "messaggio": TROPPO_COMPLESSO,
+        "messaggio_python": None,
+        "perche": None,
+        "testo_riga": "",
+        "correzione": None,
+        "esempio": None,
+        "link": LINK,
+    }
 
 
 def test_testo_riga_tiene_gli_spazi_in_fondo() -> None:
@@ -85,10 +106,10 @@ def test_testo_riga_che_finisce_con_x_resta_intera() -> None:
     assert errori[0].testo_riga == "if True X"
 
 
-def test_errore_senza_testo_della_riga_da_none() -> None:
+def test_errore_senza_testo_della_riga_da_testo_vuoto() -> None:
     errori = controlla_sintassi("x = 1\0\n")
     assert len(errori) == 1
-    assert errori[0].testo_riga is None
+    assert errori[0].testo_riga == ""
 
 
 def test_byte_non_utf8_da_400() -> None:
@@ -114,16 +135,14 @@ def test_codice_valido_con_consiglio() -> None:
     risposta = client.post("/correggi", json={"codice": "import os\n"})
     dati = risposta.json()
     assert dati["valido"] is True
-    assert dati["errori"] == []
-    assert [c["regola"] for c in dati["consigli"]] == ["F401"]
+    assert [v["regola"] for v in dati["voci"]] == ["F401"]
 
 
 def test_con_errori_di_sintassi_niente_consigli() -> None:
     risposta = client.post("/correggi", json={"codice": "import os\ndef f()\n"})
     dati = risposta.json()
     assert dati["valido"] is False
-    assert len(dati["errori"]) == 1
-    assert dati["consigli"] == []
+    assert [v["regola"] for v in dati["voci"]] == ["sintassi"]
 
 
 def test_il_livello_scelto_cambia_i_consigli() -> None:
@@ -132,8 +151,8 @@ def test_il_livello_scelto_cambia_i_consigli() -> None:
     intermedio = client.post(
         "/correggi", json={"codice": codice, "livello": "intermedio"}
     )
-    assert base.json()["consigli"] == []
-    assert [c["regola"] for c in intermedio.json()["consigli"]] == ["N802"]
+    assert base.json()["voci"] == []
+    assert [v["regola"] for v in intermedio.json()["voci"]] == ["N802"]
 
 
 def test_livello_che_non_esiste_da_422() -> None:
@@ -167,14 +186,14 @@ def test_stesso_errore_che_da_python(codice: str) -> None:
         compile(codice, "<codice>", "exec", dont_inherit=True)
     risposta = client.post("/correggi", json={"codice": codice})
     assert risposta.json()["valido"] is False
-    assert risposta.json()["errori"][0]["messaggio"] == errore_di_python.value.msg
+    assert risposta.json()["voci"][0]["messaggio_python"] == errore_di_python.value.msg
 
 
 def test_gli_avvisi_di_python_diventano_consigli_non_errori() -> None:
     codice = 'x = "\\d"\nif x is 1:\n    pass\n'
     dati = client.post("/correggi", json={"codice": codice}).json()
     assert dati["valido"] is True
-    assert [c["regola"] for c in dati["consigli"]] == ["W605", "F632"]
+    assert [v["regola"] for v in dati["voci"]] == ["W605", "F632"]
 
 
 def test_gli_avvisi_non_finiscono_nel_log_del_server() -> None:
@@ -197,8 +216,49 @@ def test_gli_avvisi_senza_consiglio_arrivano_in_inglese() -> None:
     dati = risposta.json()
     assert dati["valido"] is True
     # In ordine di riga e, sulla stessa riga, di colonna (Python dice sempre 1).
-    assert [(c["riga"], c["colonna"], c["regola"]) for c in dati["consigli"]] == [
+    assert [(v["riga"], v["colonna"], v["regola"]) for v in dati["voci"]] == [
         (2, 1, "python"),
         (2, 6, "W605"),
     ]
-    assert dati["consigli"][0]["messaggio"].startswith("'list' object is not callable")
+    assert dati["voci"][0]["messaggio_python"].startswith(
+        "'list' object is not callable"
+    )
+
+
+def test_prima_cosa_si_rompe_poi_i_consigli_poi_per_riga() -> None:
+    codice = "import os\nimport re\n\n\ndef f(x=[]):\n    return x == None\n"
+    dati = client.post("/correggi", json={"codice": codice}).json()
+    assert [(v["tipo"], v["riga"], v["regola"]) for v in dati["voci"]] == [
+        ("si rompe", 5, "B006"),
+        ("stile", 1, "F401"),
+        ("stile", 2, "F401"),
+        ("stile", 6, "E711"),
+    ]
+
+
+def test_sulla_stessa_riga_prima_la_colonna_piu_a_sinistra() -> None:
+    codice = "def f(x):\n    return x == None, x == True\n"
+    dati = client.post("/correggi", json={"codice": codice}).json()
+    assert [(v["colonna"], v["regola"]) for v in dati["voci"]] == [
+        (17, "E711"),
+        (23, "E712"),
+    ]
+
+
+def test_ordine_dei_tipi() -> None:
+    assert ORDINE == {"errore": 0, "si rompe": 1, "stile": 2}
+
+
+def test_il_limite_e_100_000_caratteri() -> None:
+    assert MAX_CARATTERI == 100_000
+    risposta = client.post("/correggi", json={"codice": "x" * MAX_CARATTERI})
+    assert risposta.status_code == 200
+
+
+def test_un_file_di_2000_righe_viene_corretto() -> None:
+    riga = "totale = totale + prezzo * quantita\n"
+    codice = "totale = prezzo = quantita = 0\n" + riga * 1_999
+    assert len(codice) <= MAX_CARATTERI
+    risposta = client.post("/correggi", json={"codice": codice})
+    assert risposta.status_code == 200
+    assert risposta.json() == {"valido": True, "voci": []}
