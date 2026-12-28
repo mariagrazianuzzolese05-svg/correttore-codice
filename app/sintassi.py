@@ -8,9 +8,11 @@ Gli altri errori (per esempio gli "invalid syntax" generici, che coprono casi
 diversi) restano con il messaggio di Python, senza spiegazione nostra.
 """
 
+import ast
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import cast
 
 from app.voci import Correzione, Esempio
 
@@ -138,6 +140,7 @@ SPIEGAZIONI: dict[str, Spiegazione] = {
 # Python 3.14 non li abbiamo visti, ma la documentazione li prevede: restano per
 # sicurezza, in un posto solo per tutti i controlli.
 NON_SI_COMPILA = (ValueError, RecursionError, MemoryError)
+NOME_FILE = "<codice>"
 CHIUSURA = {"(": ")", "[": "]", "{": "}"}
 STAMPA = re.compile(r"(\s*)print\s+(.+?)\s*")
 RIGA_DEL_BLOCCO = re.compile(r"on line (\d+)")
@@ -260,16 +263,53 @@ def quale_errore(messaggio_python: str) -> str | None:
     return None
 
 
+# Ruff segna con questa riga un errore che trova solo a fine codice (es. una
+# parentesi mai chiusa: "unexpected EOF"), mentre Python lo segna sulla riga
+# della parentesi aperta.
+FINE_DEL_CODICE = 0
+MAI_CHIUSA = re.compile(r"'[(\[{]' was never closed")
+
+
+def e_un_errore_vero(
+    codice: str, errore: SyntaxError, righe_ruff: frozenset[int]
+) -> bool:
+    """Un errore trovato dopo aver cambiato il codice: è vero o è una conseguenza?
+
+    È vero se anche Ruff vede un errore su quella riga (o, per una parentesi mai
+    chiusa, a fine codice), oppure se il codice si legge (ast.parse) e l'errore
+    arriva dopo, da compile() (es. `return` fuori da una funzione): cambiare una
+    riga non può crearne uno così.
+    """
+    if errore.lineno in righe_ruff:
+        return True
+    if FINE_DEL_CODICE in righe_ruff and MAI_CHIUSA.fullmatch(errore.msg):
+        return True
+    try:
+        ast.parse(codice)
+    except (SyntaxError, *NON_SI_COMPILA):
+        return False
+    return True
+
+
 def correzione_sicura(
-    righe: list[str], riga: int, nuova: str | None, nome_file: str
+    righe: list[str], riga: int, nuova: str | None, righe_ruff: frozenset[int]
 ) -> Correzione | None:
-    """La correzione, solo se con la riga nuova Python legge tutto il codice."""
+    """La correzione, solo se con la riga nuova Python legge il codice.
+
+    Se più avanti c'è un altro errore, la correzione va bene lo stesso quando
+    quell'errore è vero (vedi e_un_errore_vero) e non nasce dalla riga nuova.
+    """
     if nuova is None:
         return None
     codice = "\n".join([*righe[: riga - 1], nuova, *righe[riga:]])
     try:
-        compile(codice, nome_file, "exec")
-    except (SyntaxError, *NON_SI_COMPILA):
+        compile(codice, NOME_FILE, "exec")
+    except SyntaxError as errore:
+        # compile() dà sempre la riga dell'errore: cast serve solo a mypy.
+        dopo = cast(int, errore.lineno)  # pragma: no mutate
+        if dopo <= riga or not e_un_errore_vero(codice, errore, righe_ruff):
+            return None
+    except NON_SI_COMPILA:
         return None
     return Correzione(da_riga=riga, a_riga=riga, prima=righe[riga - 1], dopo=nuova)
 

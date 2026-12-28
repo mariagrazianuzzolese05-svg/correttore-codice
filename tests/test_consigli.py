@@ -12,10 +12,9 @@ from app.consigli import (
     consigli_di_stile,
     regole_del_livello,
 )
-from app.correzioni import A_CAPO, inizi_delle_righe
+from app.correzioni import applica, inizi_delle_righe
 from app.spiegazioni import ESEMPI as ESEMPI_NOSTRI
 from app.spiegazioni import PERCHE
-from app.voci import Correzione
 
 # Un esempio di codice per ogni regola: (regola, livello, tipo, codice).
 ESEMPI: list[tuple[str, Livello, str, str]] = [
@@ -144,15 +143,6 @@ CORRETTE_DA_RUFF = {
     "F401", "F841", "E711", "E712", "B006", "N805", "W605", "F632",
     "B007", "SIM118", "SIM102", "RET505", "C416", "SIM110", "SIM108", "UP032",
 }  # fmt: skip
-
-
-def applica(codice: str, correzione: Correzione) -> str:
-    """Fa quello che farà la pagina: cambia solo le righe da_riga..a_riga."""
-    righe = A_CAPO.split(codice)
-    nuove = correzione.dopo.split("\n") if correzione.dopo else []
-    return "\n".join(
-        righe[: correzione.da_riga - 1] + nuove + righe[correzione.a_riga :]
-    )
 
 
 @pytest.mark.parametrize(("regola", "livello", "tipo", "codice"), ESEMPI)

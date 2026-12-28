@@ -1,7 +1,13 @@
 from typing import Any
 
-from app.correzioni import correzione_di_ruff, inizi_delle_righe, senza_a_capo_finale
-from app.voci import Correzione
+from app.correzioni import (
+    applica,
+    correzione_di_ruff,
+    inizi_delle_righe,
+    senza_a_capo_finale,
+    sulle_righe_scritte,
+)
+from app.voci import Correzione, Voce
 
 
 def modifica(da: tuple[int, int], a: tuple[int, int], testo: str) -> dict[str, Any]:
@@ -151,3 +157,48 @@ def test_senza_a_capo_finale_toglie_solo_l_ultimo() -> None:
     assert senza_a_capo_finale("a\r\n") == "a"
     assert senza_a_capo_finale("a\r") == "a"
     assert senza_a_capo_finale("a\nb") == "a\nb"
+
+
+def voce(riga: int, correzione: Correzione | None = None) -> Voce:
+    return Voce(
+        riga=riga,
+        colonna=1,
+        tipo="stile",
+        regola="X",
+        messaggio="m",
+        messaggio_python=None,
+        perche=None,
+        testo_riga="",
+        correzione=correzione,
+        esempio=None,
+        link="",
+    )
+
+
+def test_applica_cambia_solo_le_righe_della_correzione() -> None:
+    codice = "a\nb\nc\nd\n"
+    assert applica(codice, Correzione(da_riga=2, a_riga=3, prima="", dopo="X")) == (
+        "a\nX\nd\n"
+    )
+    assert applica(codice, Correzione(da_riga=1, a_riga=1, prima="", dopo="X\nY")) == (
+        "X\nY\nb\nc\nd\n"
+    )
+    # dopo vuoto = le righe si tolgono.
+    assert applica(codice, Correzione(da_riga=4, a_riga=4, prima="", dopo="")) == (
+        "a\nb\nc\n"
+    )
+    assert applica(
+        "a\r\nb\r\n", Correzione(da_riga=1, a_riga=1, prima="", dopo="Z")
+    ) == ("Z\nb\n")
+
+
+def test_sulle_righe_scritte_cambia_solo_i_testi() -> None:
+    righe = ["a", "b", "c", ""]
+    corretta = voce(2, Correzione(da_riga=1, a_riga=2, prima="A\nB", dopo="Z"))
+    assert sulle_righe_scritte(corretta, righe) == voce(
+        2, Correzione(da_riga=1, a_riga=2, prima="a\nb", dopo="Z")
+    ).model_copy(update={"testo_riga": "b"})
+    senza = voce(3)
+    assert sulle_righe_scritte(senza, righe) == senza.model_copy(
+        update={"testo_riga": "c"}
+    )

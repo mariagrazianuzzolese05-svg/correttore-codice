@@ -8,6 +8,7 @@ test diventa rosso.
 """
 
 import ast
+import re
 from pathlib import Path
 
 CARTELLA_APP = Path(__file__).parent.parent / "app"
@@ -101,3 +102,18 @@ async def chiamata_semplice_con_await(r):
     ]
     risultati = [e_solo_un_return_semplice(f) for f in funzioni]
     assert risultati == [False, False, False, False, False, True, True]
+
+
+# Questi test non servono a uccidere mutanti: test_schema prova lo schema
+# dell'API dall'esterno, questo file controlla le regole del progetto.
+FUORI_DA_MUTMUT = {"test_schema.py", "test_regole_del_progetto.py"}
+
+
+def test_mutmut_usa_tutti_i_file_di_test() -> None:
+    # Un file di test dimenticato in setup.cfg lascia vivi mutanti che i suoi
+    # test ucciderebbero (successo nella PR 3, trovato in revisione).
+    cartella = Path(__file__).parent
+    configurazione = (cartella.parent / "setup.cfg").read_text(encoding="utf-8")
+    elencati = set(re.findall(r"tests/(test_\w+\.py)", configurazione))
+    tutti = {file.name for file in cartella.glob("test_*.py")}
+    assert elencati == tutti - FUORI_DA_MUTMUT

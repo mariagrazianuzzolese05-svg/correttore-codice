@@ -144,11 +144,89 @@ def test_codice_valido_con_consiglio() -> None:
     assert [v["regola"] for v in dati["voci"]] == ["F401"]
 
 
-def test_con_errori_di_sintassi_niente_consigli() -> None:
+def test_errore_senza_correzione_e_i_consigli_che_restano_veri() -> None:
+    # `def f()` alla fine del file: anche con i due punti manca il blocco, quindi
+    # non c'è una correzione sicura e la riga 2 si mette da parte. `os` non
+    # compare nella riga 2: "import che non usi" è vero e si mostra.
     risposta = client.post("/correggi", json={"codice": "import os\ndef f()\n"})
     dati = risposta.json()
     assert dati["valido"] is False
-    assert [v["regola"] for v in dati["voci"]] == ["sintassi"]
+    assert [(v["riga"], v["regola"]) for v in dati["voci"]] == [
+        (2, "sintassi"),
+        (1, "F401"),
+    ]
+
+
+def regole(codice: str, livello: str = "principiante") -> list[tuple[str, int, str]]:
+    dati = client.post("/correggi", json={"codice": codice, "livello": livello}).json()
+    assert dati["valido"] is False
+    return [(v["tipo"], v["riga"], v["regola"]) for v in dati["voci"]]
+
+
+def test_errore_correggibile_e_tutti_i_consigli_insieme() -> None:
+    codice = "import os\ndef f(x)\n    return x == None\n"
+    assert regole(codice) == [
+        ("errore", 2, "sintassi"),
+        ("stile", 1, "F401"),
+        ("stile", 3, "E711"),
+    ]
+
+
+def test_i_consigli_sono_sulle_righe_scritte_non_su_quelle_corrette() -> None:
+    codice = "import os\ndef f(x)\n    return x == None\n"
+    dati = client.post("/correggi", json={"codice": codice}).json()
+    assert [v["testo_riga"] for v in dati["voci"]] == [
+        "def f(x)",
+        "import os",
+        "    return x == None",
+    ]
+
+
+def test_i_consigli_sulla_riga_corretta_restano_con_la_riga_scritta() -> None:
+    # Un errore non nasconde i consigli della stessa riga (mock-up approvato).
+    dati = client.post(
+        "/correggi", json={"codice": "def f(x=[])\n    return x\n"}
+    ).json()
+    errore, b006 = dati["voci"]
+    assert (errore["regola"], b006["regola"]) == ("sintassi", "B006")
+    assert b006["testo_riga"] == "def f(x=[])"
+    # La correzione di B006 parte dalla riga scritta e mette anche i due punti.
+    assert b006["correzione"] == {
+        "da_riga": 1,
+        "a_riga": 1,
+        "prima": "def f(x=[])",
+        "dopo": "def f(x=None):\n    if x is None:\n        x = []",
+    }
+
+
+def test_consiglio_su_piu_righe_che_comprende_la_riga_corretta() -> None:
+    # SIM102 (righe 1-3) comprende la riga 2, quella dei due punti.
+    codice = "if a:\n    if b\n        print(1)\n"
+    assert regole(codice, "intermedio") == [
+        ("errore", 2, "sintassi"),
+        ("si rompe", 1, "F821"),
+        ("si rompe", 2, "F821"),
+        ("stile", 1, "SIM102"),
+    ]
+    dati = client.post("/correggi", json={"codice": codice, "livello": "intermedio"})
+    sim102 = dati.json()["voci"][3]
+    assert sim102["testo_riga"] == "if a:"
+    assert sim102["correzione"]["prima"] == "if a:\n    if b\n        print(1)"
+    assert sim102["correzione"]["dopo"] == "if a and b:\n    print(1)"
+
+
+def test_anche_gli_avvisi_di_python_con_un_errore_correggibile() -> None:
+    codice = "x = [1](2)\ndef f()\n    pass\n"
+    assert regole(codice) == [("errore", 2, "sintassi"), ("si rompe", 1, "python")]
+
+
+def test_errore_correggibile_con_a_capo_di_windows() -> None:
+    codice = "import os\r\nif x = 1:\r\n    pass\r\n"
+    assert regole(codice) == [
+        ("errore", 2, "sintassi"),
+        ("si rompe", 2, "F821"),
+        ("stile", 1, "F401"),
+    ]
 
 
 def test_il_livello_scelto_cambia_i_consigli() -> None:

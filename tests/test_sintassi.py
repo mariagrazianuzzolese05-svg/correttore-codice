@@ -5,6 +5,7 @@ import pytest
 from app.correttore import LINK, NON_SI_LEGGE, controlla_sintassi, voce_dell_errore
 from app.sintassi import (
     CORREZIONI,
+    NOME_FILE,
     SPIEGAZIONI,
     allinea_alla_riga_sopra,
     chiudi_a_fine_riga,
@@ -260,11 +261,11 @@ def test_tab_solo_nel_rientro() -> None:
 
 def test_correzione_sicura() -> None:
     righe = ["if x:", "print(1)", ""]
-    assert correzione_sicura(righe, 2, None, "<codice>") is None
-    assert correzione_sicura(righe, 2, "print(1)", "<codice>") is None
+    assert correzione_sicura(righe, 2, None, frozenset()) is None
+    assert correzione_sicura(righe, 2, "print(1)", frozenset()) is None
     # Una riga che Python non riesce nemmeno a leggere (troppo annidata).
-    assert correzione_sicura(righe, 2, "    " + "-" * 19_999 + "1", "<codice>") is None
-    assert correzione_sicura(righe, 2, "    print(1)", "<codice>") == Correzione(
+    assert correzione_sicura(righe, 2, "    " + "-" * 19_999 + "1", frozenset()) is None
+    assert correzione_sicura(righe, 2, "    print(1)", frozenset()) == Correzione(
         da_riga=2, a_riga=2, prima="print(1)", dopo="    print(1)"
     )
 
@@ -276,3 +277,25 @@ def test_la_correzione_non_esegue_il_codice(tmp_path: Path) -> None:
     [voce] = controlla_sintassi(codice)
     assert voce.correzione is not None
     assert not spia.exists()
+
+
+def test_correzione_sicura_con_un_altro_errore_vero_dopo() -> None:
+    # Riga 1 corretta; la riga 3 ha un errore vero (Ruff lo vede): va bene.
+    righe = ["if x", "    pass", "y = [1 2]"]
+    assert correzione_sicura(righe, 1, "if x:", frozenset({1, 3})) == Correzione(
+        da_riga=1, a_riga=1, prima="if x", dopo="if x:"
+    )
+    # Lo stesso errore, se Ruff non lo vede, potrebbe nascere dalla riga nuova.
+    assert correzione_sicura(righe, 1, "if x:", frozenset({1})) is None
+    # Un errore sulla riga corretta o prima non va mai bene.
+    assert (
+        correzione_sicura(["y = [1 2]", "if x"], 2, "if x:", frozenset({1, 2})) is None
+    )
+
+
+def test_si_ignorano_solo_gli_avvisi_del_codice_controllato() -> None:
+    # Il filtro in app/correttore.py vale solo per il codice dell'utente: gli
+    # avvisi di altri file restano (e in pytest diventano errori).
+    with pytest.warns(SyntaxWarning):
+        compile("x = '\\d'", "altro.py", "exec")
+    compile("x = '\\d'", NOME_FILE, "exec")

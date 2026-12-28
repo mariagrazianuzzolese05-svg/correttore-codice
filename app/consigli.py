@@ -1,9 +1,17 @@
 import json
+import re
 import subprocess
 import sys
-from typing import Literal
+from typing import Any, Literal
 
-from app.correzioni import A_CAPO, correzione_di_ruff, inizi_delle_righe
+from app.correzioni import (
+    A_CAPO,
+    DIPENDONO_DAI_NOMI,
+    correzione_di_ruff,
+    inizi_delle_righe,
+    senza_a_capo_finale,
+)
+from app.sintassi import FINE_DEL_CODICE
 from app.spiegazioni import ESEMPI, PERCHE
 from app.voci import Esempio, Voce
 
@@ -12,6 +20,8 @@ TipoRegola = Literal["si rompe", "stile"]
 
 LIVELLI: list[Livello] = ["principiante", "intermedio", "avanzato"]
 TEMPO_MASSIMO = 5
+# Ruff scrive tra apici inversi il nome di cui parla: "`os` imported but unused".
+NOME_NEL_MESSAGGIO = re.compile(r"`([^`]+)`")
 
 # Per ogni regola di Ruff: da quale livello si mostra e di che tipo è.
 # "si rompe" = il programma non fa quello che pensi (crash o risultato sbagliato).
@@ -92,10 +102,8 @@ def regole_del_livello(livello: Livello) -> list[str]:
     ]
 
 
-def consigli_di_stile(
-    codice: str, livello: Livello = "principiante", lingua: str = "it"
-) -> list[Voce]:
-    """Chiede a Ruff i consigli sul codice. Ruff legge il testo: non lo esegue mai."""
+def chiedi_a_ruff(codice: str, regole: list[str]) -> list[dict[str, Any]]:
+    """Le segnalazioni di Ruff in JSON. Ruff legge il testo: non lo esegue mai."""
     comando = [
         sys.executable,
         "-m",
@@ -103,7 +111,7 @@ def consigli_di_stile(
         "check",
         "--isolated",
         "--select",
-        ",".join(regole_del_livello(livello)),
+        ",".join(regole),
         "--output-format",
         "json",
         "-",
@@ -122,28 +130,60 @@ def consigli_di_stile(
     # Ruff risponde 1 quando trova qualcosa: 0 = niente da dire, 2 = Ruff si è rotto.
     if risultato.returncode != 1:
         return []
+    segnalazioni: list[dict[str, Any]] = json.loads(risultato.stdout)
+    return segnalazioni
+
+
+def righe_sbagliate_per_ruff(codice: str) -> frozenset[int]:
+    """Le righe con un errore di sintassi secondo Ruff.
+
+    Python si ferma al primo errore; Ruff li trova tutti, come fa VS Code. Serve
+    per capire se un errore trovato dopo è vero o è una conseguenza del primo.
+    Un errore che Ruff trova dopo l'ultima riga (es. una parentesi mai chiusa)
+    vale FINE_DEL_CODICE.
+    """
+    ultima = len(A_CAPO.split(senza_a_capo_finale(codice)))
+    return frozenset(
+        riga if riga <= ultima else FINE_DEL_CODICE
+        for s in chiedi_a_ruff(codice, ["F401"])
+        if s["code"] == "invalid-syntax"
+        for riga in [s["location"]["row"]]
+    )
+
+
+def consigli_di_stile(
+    codice: str, livello: Livello = "principiante", lingua: str = "it"
+) -> list[Voce]:
+    """I consigli di Ruff sul codice (che Python sa già leggere)."""
+    segnalazioni = chiedi_a_ruff(codice, regole_del_livello(livello))
     righe = A_CAPO.split(codice)
     inizi = inizi_delle_righe(codice)
     voci = []
-    for voce in json.loads(risultato.stdout):
+    for voce in segnalazioni:
+        if voce["code"] not in REGOLE:
+            # "invalid-syntax": qui arriva solo codice che Python legge, ma se
+            # Ruff la pensasse diversamente gli errori li dice Python.
+            continue
         regola = voce["code"]
         riga = voce["location"]["row"]
         correzione = correzione_di_ruff(codice, inizi, voce["fix"])
         prima, dopo = ESEMPI[lingua][regola]
-        voci.append(
-            Voce(
-                riga=riga,
-                colonna=voce["location"]["column"],
-                tipo=REGOLE[regola][1],
-                regola=regola,
-                messaggio=FRASI[lingua][regola],
-                messaggio_python=None,
-                perche=PERCHE[lingua][regola],
-                testo_riga=righe[riga - 1],
-                correzione=correzione,
-                # L'esempio serve solo quando Ruff non sa correggere la riga.
-                esempio=None if correzione else Esempio(prima=prima, dopo=dopo),
-                link=voce["url"],
-            )
+        nuova = Voce(
+            riga=riga,
+            colonna=voce["location"]["column"],
+            tipo=REGOLE[regola][1],
+            regola=regola,
+            messaggio=FRASI[lingua][regola],
+            messaggio_python=None,
+            perche=PERCHE[lingua][regola],
+            testo_riga=righe[riga - 1],
+            correzione=correzione,
+            # L'esempio serve solo quando Ruff non sa correggere la riga.
+            esempio=None if correzione else Esempio(prima=prima, dopo=dopo),
+            link=voce["url"],
         )
+        if voce["code"] in DIPENDONO_DAI_NOMI:
+            nome = NOME_NEL_MESSAGGIO.search(voce["message"])
+            nuova._nome = nome[1] if nome else None
+        voci.append(nuova)
     return voci
