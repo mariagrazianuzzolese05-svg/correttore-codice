@@ -13,12 +13,14 @@ bene, si rigenera.
 """
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from app import avvisi, correttore, grandezza
 from app.consigli import FRASI
 from app.main import app
+from app.sintassi import SPIEGAZIONI
 from app.spiegazioni import ESEMPI, PERCHE
 
 CARTELLA = Path(__file__).parent / "contratto"
@@ -28,6 +30,7 @@ TESTI = {
     "frasi": FRASI,
     "perche": PERCHE,
     "esempi": ESEMPI,
+    "errori di sintassi": {nome: asdict(s) for nome, s in SPIEGAZIONI.items()},
     "messaggi": {
         "sintassi": correttore.NON_SI_LEGGE,
         "troppo complesso": correttore.TROPPO_COMPLESSO,

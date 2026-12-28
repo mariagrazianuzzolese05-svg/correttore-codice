@@ -5,9 +5,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.correttore import LINK, NON_SI_LEGGE, TROPPO_COMPLESSO, controlla_sintassi
+from app.correttore import LINK, TROPPO_COMPLESSO, controlla_sintassi
 from app.grandezza import MAX_CARATTERI
 from app.main import ORDINE, app
+from app.sintassi import SPIEGAZIONI
 
 client = TestClient(app)
 
@@ -37,11 +38,16 @@ def test_mancano_i_due_punti_errore_alla_riga_1() -> None:
             "colonna": 8,
             "tipo": "errore",
             "regola": "sintassi",
-            "messaggio": NON_SI_LEGGE,
+            "messaggio": SPIEGAZIONI["due punti"].messaggio,
             "messaggio_python": "expected ':'",
-            "perche": None,
+            "perche": SPIEGAZIONI["due punti"].perche,
             "testo_riga": "def f()",
-            "correzione": None,
+            "correzione": {
+                "da_riga": 1,
+                "a_riga": 1,
+                "prima": "def f()",
+                "dopo": "def f():",
+            },
             "esempio": None,
             "link": LINK,
         }
