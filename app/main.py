@@ -1,4 +1,5 @@
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from app.avvisi import avvisi_di_python, togli_doppioni
@@ -13,6 +14,7 @@ from app.limite import (
     LimiteRichieste,
     ip_del_cliente,
 )
+from app.pagine import pagina_come_funziona, pagina_correggi
 from app.voci import Tipo, Voce
 
 app = FastAPI(title="correttore-codice")
@@ -40,6 +42,17 @@ class RispostaCorrezione(BaseModel):
 @app.get("/healthz")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+# Le pagine non sono parte dell'API: fuori dallo schema OpenAPI (e da Schemathesis).
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def home() -> HTMLResponse:
+    return pagina_correggi()
+
+
+@app.get("/come-funziona", response_class=HTMLResponse, include_in_schema=False)
+def come_funziona() -> HTMLResponse:
+    return pagina_come_funziona()
 
 
 # "pragma: no mutate" su Retry-After: mutmut prova "retry-after" e "RETRY-AFTER",

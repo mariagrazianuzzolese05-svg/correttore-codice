@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correttore di codice · come funziona</title>
+</head>
+<body>
+<header>
+  <a href="/" class="logo">correttore<span>.</span></a>
+  <nav aria-label="Pagine">
+    <a href="/">Correggi</a>
+    <a href="/come-funziona" aria-current="page">Come funziona</a>
+    <a href="https://github.com/mariagrazianuzzolese05-svg/correttore-codice">GitHub</a>
+    <button type="button" id="cambia-tema" aria-label="Passa al tema scuro"></button>
+  </nav>
+</header>
+
+<main class="come-funziona">
+  <h1>Come funziona</h1>
+  <p>Incolli il tuo codice Python e premi Correggi. Il controllo segue sempre lo stesso ordine, dal più importante al meno importante.</p>
+
+  <ol class="ordine">
+    <li><strong class="errore">1 · Errori.</strong> Prima controllo se Python riesce a leggere il codice. Se ci sono errori ti dico in quali righe, cosa manca e come scriverle. Vengono per primi perché, finché ci sono, Python non esegue niente.</li>
+    <li><strong class="si-rompe">2 · Cose che possono rompersi.</strong> Il codice parte, ma in certi casi fa una cosa diversa da quella che pensi, oppure si ferma con un errore.</li>
+    <li><strong class="stile">3 · Consigli.</strong> Il codice funziona, ma si può scrivere in modo più chiaro, come lo scriverebbe chi programma da anni.</li>
+  </ol>
+
+  <h2>Da sapere</h2>
+  <p>Il tuo codice <strong>non viene mai eseguito</strong> e <strong>non viene salvato</strong>: lo leggo, ti rispondo e lo dimentico.</p>
+  <p>Accanto agli errori trovi anche il messaggio di Python <strong>in inglese</strong>: è lo stesso che vedrai nel tuo editor, così impari a riconoscerlo.</p>
+  <p>Per ogni cosa da correggere c'è <strong>Perché?</strong>: si apre la spiegazione, con le parole di tutti i giorni.</p>
+
+  <h2>Cosa non fa, per ora</h2>
+  <p>Controlla solo Python. Non esegue il codice, quindi non sa se il risultato del tuo programma è giusto. Gli errori più rari hanno solo il messaggio di Python: le spiegazioni con parole semplici per tutti arrivano nella prossima versione.</p>
+
+  <h2>Riconoscimenti</h2>
+  <p>I controlli di stile usano <a href="https://github.com/astral-sh/ruff">Ruff</a>, uno strumento open source (licenza MIT). Le spiegazioni e le correzioni che leggi qui le abbiamo scritte noi.</p>
+
+  <p><a href="/" class="bottone">Prova adesso</a></p>
+</main>
+
+<footer>v0.1 · Il codice non viene salvato · Progetto open source (AGPL)</footer>
+</body>
+</html>
