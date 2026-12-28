@@ -3,17 +3,19 @@ import subprocess
 import sys
 from typing import Literal
 
-from pydantic import BaseModel
+from app.correzioni import A_CAPO, correzione_di_ruff, inizi_delle_righe
+from app.spiegazioni import ESEMPI, PERCHE
+from app.voci import Esempio, Voce
 
 Livello = Literal["principiante", "intermedio", "avanzato"]
-Tipo = Literal["si rompe", "stile"]
+TipoRegola = Literal["si rompe", "stile"]
 
 LIVELLI: list[Livello] = ["principiante", "intermedio", "avanzato"]
 TEMPO_MASSIMO = 5
 
 # Per ogni regola di Ruff: da quale livello si mostra e di che tipo è.
 # "si rompe" = il programma non fa quello che pensi (crash o risultato sbagliato).
-REGOLE: dict[str, tuple[Livello, Tipo]] = {
+REGOLE: dict[str, tuple[Livello, TipoRegola]] = {
     "F401": ("principiante", "stile"),
     "F841": ("principiante", "stile"),
     "E711": ("principiante", "stile"),
@@ -81,15 +83,6 @@ FRASI: dict[str, dict[str, str]] = {
 }
 
 
-class Consiglio(BaseModel):
-    riga: int
-    colonna: int
-    regola: str
-    tipo: Tipo
-    messaggio: str
-    link: str
-
-
 def regole_del_livello(livello: Livello) -> list[str]:
     fino_a = LIVELLI.index(livello)
     return [
@@ -101,7 +94,7 @@ def regole_del_livello(livello: Livello) -> list[str]:
 
 def consigli_di_stile(
     codice: str, livello: Livello = "principiante", lingua: str = "it"
-) -> list[Consiglio]:
+) -> list[Voce]:
     """Chiede a Ruff i consigli sul codice. Ruff legge il testo: non lo esegue mai."""
     comando = [
         sys.executable,
@@ -129,15 +122,28 @@ def consigli_di_stile(
     # Ruff risponde 1 quando trova qualcosa: 0 = niente da dire, 2 = Ruff si è rotto.
     if risultato.returncode != 1:
         return []
-    frasi = FRASI[lingua]
-    return [
-        Consiglio(
-            riga=voce["location"]["row"],
-            colonna=voce["location"]["column"],
-            regola=voce["code"],
-            tipo=REGOLE[voce["code"]][1],
-            messaggio=frasi[voce["code"]],
-            link=voce["url"],
+    righe = A_CAPO.split(codice)
+    inizi = inizi_delle_righe(codice)
+    voci = []
+    for voce in json.loads(risultato.stdout):
+        regola = voce["code"]
+        riga = voce["location"]["row"]
+        correzione = correzione_di_ruff(codice, inizi, voce["fix"])
+        prima, dopo = ESEMPI[lingua][regola]
+        voci.append(
+            Voce(
+                riga=riga,
+                colonna=voce["location"]["column"],
+                tipo=REGOLE[regola][1],
+                regola=regola,
+                messaggio=FRASI[lingua][regola],
+                messaggio_python=None,
+                perche=PERCHE[lingua][regola],
+                testo_riga=righe[riga - 1],
+                correzione=correzione,
+                # L'esempio serve solo quando Ruff non sa correggere la riga.
+                esempio=None if correzione else Esempio(prima=prima, dopo=dopo),
+                link=voce["url"],
+            )
         )
-        for voce in json.loads(risultato.stdout)
-    ]
+    return voci

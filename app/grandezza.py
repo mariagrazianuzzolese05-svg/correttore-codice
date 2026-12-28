@@ -8,19 +8,22 @@ Ricevi = Callable[[], Awaitable[Messaggio]]
 Invia = Callable[[Messaggio], Awaitable[None]]
 AppASGI = Callable[[MutableMapping[str, Any], Ricevi, Invia], Awaitable[None]]
 
-# 20.000 caratteri possono pesare più di 20.000 byte: un'emoji scritta nel JSON
-# come \ud83d\ude00 occupa 12 byte. 256 KB bastano per ogni richiesta valida e
-# fermano quelle enormi prima di leggerle tutte.
-MAX_BYTE = 256 * 1024
+# 100.000 caratteri sono circa 2.000 righe: ci sta un file intero di un esercizio.
+MAX_CARATTERI = 100_000
+# 100.000 caratteri possono pesare più di 100.000 byte: un'emoji scritta nel JSON
+# come \ud83d\ude00 occupa 12 byte. 12 byte per carattere più 1 KB per il resto
+# del JSON bastano per ogni richiesta valida e fermano quelle enormi prima di
+# leggerle tutte.
+MAX_BYTE = 12 * MAX_CARATTERI + 1024
 MESSAGGIO = (
-    "La richiesta è troppo grande: il codice può avere al massimo 20.000 caratteri."
+    "La richiesta è troppo grande: il codice può avere al massimo 100.000 caratteri."
 )
 
 
 class LimiteGrandezza:
     """Rifiuta con 413 le richieste più grandi di MAX_BYTE, senza leggerle tutte.
 
-    FastAPI legge tutto il corpo prima di controllare i 20.000 caratteri: senza
+    FastAPI legge tutto il corpo prima di controllare i 100.000 caratteri: senza
     questo controllo un invio enorme finirebbe tutto in memoria. Il controllo sta
     nella lettura del corpo: quando l'app chiede il prossimo pezzo, se la
     richiesta è troppo grande risponde 413 invece di leggerlo.

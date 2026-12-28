@@ -1,0 +1,198 @@
+{
+  "esempi": {
+    "it": {
+      "B006": [
+        "def aggiungi(voto, voti=[]):",
+        "def aggiungi(voto, voti=None):\n    if voti is None:\n        voti = []"
+      ],
+      "B007": [
+        "for i in range(3):\n    print('ciao')",
+        "for _ in range(3):\n    print('ciao')"
+      ],
+      "B012": [
+        "try:\n    leggi()\nfinally:\n    chiudi()\n    return risultato",
+        "try:\n    leggi()\nfinally:\n    chiudi()\nreturn risultato"
+      ],
+      "B904": [
+        "except KeyError:\n    raise ValueError(\"manca\")",
+        "except KeyError as errore:\n    raise ValueError(\"manca\") from errore"
+      ],
+      "BLE001": [
+        "except Exception:",
+        "except (KeyError, ValueError):"
+      ],
+      "C416": [
+        "copia = [x for x in lista]",
+        "copia = list(lista)"
+      ],
+      "C901": [
+        "def fai_tutto():\n    # legge, controlla e stampa",
+        "def leggi(): ...\ndef controlla(): ...\ndef stampa(): ..."
+      ],
+      "E711": [
+        "if x == None:",
+        "if x is None:"
+      ],
+      "E712": [
+        "if pronto == True:",
+        "if pronto:"
+      ],
+      "E722": [
+        "except:",
+        "except ZeroDivisionError:"
+      ],
+      "E741": [
+        "l = [3, 5]",
+        "voti = [3, 5]"
+      ],
+      "F401": [
+        "import os\nprint('ciao')",
+        "print('ciao')"
+      ],
+      "F631": [
+        "assert (x > 0, \"x negativo\")",
+        "assert x > 0, \"x negativo\""
+      ],
+      "F632": [
+        "if x is 1:",
+        "if x == 1:"
+      ],
+      "F811": [
+        "def somma(a, b): ...\ndef somma(a, b, c): ...",
+        "def somma_due(a, b): ...\ndef somma_tre(a, b, c): ..."
+      ],
+      "F821": [
+        "return prodotti",
+        "return self.prodotti"
+      ],
+      "F841": [
+        "risultato = calcola()\nreturn 0",
+        "calcola()\nreturn 0"
+      ],
+      "N802": [
+        "def CalcolaTotale():",
+        "def calcola_totale():"
+      ],
+      "N805": [
+        "def add(prodotto):",
+        "def add(self, prodotto):"
+      ],
+      "N806": [
+        "Totale = 0",
+        "totale = 0"
+      ],
+      "PLR2004": [
+        "if len(carrello) > 42:",
+        "MAX_PRODOTTI = 42  # in cima al file\nif len(carrello) > MAX_PRODOTTI:"
+      ],
+      "RET505": [
+        "if a:\n    return 1\nelse:\n    return 2",
+        "if a:\n    return 1\nreturn 2"
+      ],
+      "RUF016": [
+        "voti[0, 1]",
+        "voti[0:2]  # i primi due\nvoti[0][1]  # lista dentro lista"
+      ],
+      "SIM102": [
+        "if a:\n    if b:\n        print(1)",
+        "if a and b:\n    print(1)"
+      ],
+      "SIM108": [
+        "if a:\n    b = 1\nelse:\n    b = 2",
+        "b = 1 if a else 2"
+      ],
+      "SIM110": [
+        "for x in voti:\n    if x > 5:\n        return True\nreturn False",
+        "return any(x > 5 for x in voti)"
+      ],
+      "SIM118": [
+        "if chiave in d.keys():",
+        "if chiave in d:"
+      ],
+      "UP032": [
+        "\"Ciao {}\".format(nome)",
+        "f\"Ciao {nome}\""
+      ],
+      "W605": [
+        "re.compile(\"\\d+\")",
+        "re.compile(r\"\\d+\")"
+      ]
+    }
+  },
+  "frasi": {
+    "it": {
+      "B006": "Una lista o un dict come valore di default viene creato una volta sola e condiviso tra tutte le chiamate: usa None e crealo dentro la funzione.",
+      "B007": "La variabile del `for` non viene usata: se ti serve solo ripetere, chiamala `_`.",
+      "B012": "Un `return`, `break` o `continue` dentro `finally` cancella l'errore che stava uscendo: l'errore sparisce senza che tu lo veda. Mettilo fuori dal `finally`.",
+      "B904": "Dentro un `except`, se lanci un errore nuovo scrivi `raise ... from errore`: così non perdi la causa vera.",
+      "BLE001": "`except Exception` cattura quasi tutto e può nascondere errori veri: scrivi gli errori che ti aspetti davvero.",
+      "C416": "Questa list comprehension copia gli elementi senza cambiarli: basta `list(...)`.",
+      "C901": "Questa funzione ha troppi rami (if, for, while): dividila in funzioni più piccole, ognuna con un compito.",
+      "E711": "Per controllare se una cosa è None si scrive `is None`: `==` può essere cambiato dagli oggetti, `is` no.",
+      "E712": "Non serve confrontare con True o False: scrivi `if x:` oppure `if not x:`.",
+      "E722": "Un `except` senza tipo cattura tutto, anche Ctrl+C, e nasconde gli errori veri: scrivi quale errore ti aspetti.",
+      "E741": "Questo nome si confonde con un numero o con un'altra lettera (l, O, I): usa un nome che dice cosa contiene.",
+      "F401": "Importi qualcosa che non usi: puoi togliere questa riga, il codice resta più pulito.",
+      "F631": "Con le parentesi la condizione diventa una tupla, che è sempre vera: questo `assert` non controlla niente. Scrivilo senza parentesi: `assert condizione, \"messaggio\"`.",
+      "F632": "`is` controlla se sono lo stesso oggetto, non se hanno lo stesso valore: per confrontare numeri e testi usa `==`.",
+      "F811": "Questo nome era già definito più sopra e la prima versione si perde: viene usata solo l'ultima.",
+      "F821": "Questo nome non esiste qui: se è un dato dell'oggetto serve `self.` davanti, altrimenti controlla come l'hai scritto.",
+      "F841": "Crei questa variabile ma non la usi mai: se il valore non ti serve, non salvarlo.",
+      "N802": "I nomi delle funzioni in Python si scrivono in minuscolo con il trattino basso (`calcola_totale`).",
+      "N805": "In un metodo di una classe il primo parametro deve essere `self`: senza, la chiamata `oggetto.metodo(...)` dà errore.",
+      "N806": "Le variabili dentro una funzione si scrivono in minuscolo: le maiuscole si usano per le costanti.",
+      "PLR2004": "Questo numero nel codice non dice cosa significa: mettilo in una costante con un nome (`MAX_PRODOTTI = 10`).",
+      "RET505": "Dopo un `return` la funzione è già finita: l'`else` non serve, puoi scrivere il codice senza rientro.",
+      "RUF016": "Tra le quadre ci sono più valori separati da virgola, ma l'indice di una lista o di una tupla è un numero solo o `inizio:fine`: forse volevi `[0][1]`, oppure manca una virgola prima delle quadre.",
+      "SIM102": "Questi due `if` uno dentro l'altro si possono unire con `and`: il codice è più facile da leggere.",
+      "SIM108": "Questo if/else che assegna un valore si può scrivere su una riga: `x = a if condizione else b`.",
+      "SIM110": "Questo ciclo rifà a mano `any()` o `all()`: con loro il codice è più corto e dice subito cosa controlla.",
+      "SIM118": "Per sapere se una chiave è nel dict basta `chiave in d`: `.keys()` non serve.",
+      "UP032": "Con una f-string (`f\"Ciao {nome}\"`) il testo è più facile da leggere di `.format()`.",
+      "W605": "In una stringa questa barra rovesciata non forma un carattere speciale valido: oggi Python la lascia passare con un avviso, in futuro darà errore. Scrivi due barre (`\\\\d`) oppure una stringa grezza (`r\"\\d\"`)."
+    }
+  },
+  "link": {
+    "avviso di python": "https://docs.python.org/3/library/exceptions.html#SyntaxWarning",
+    "sintassi": "https://docs.python.org/3/library/exceptions.html#SyntaxError"
+  },
+  "messaggi": {
+    "avviso di python": "Python avvisa che questa riga può rompersi o fare una cosa diversa da quella che pensi: il messaggio di Python dice cosa ha visto.",
+    "sintassi": "Python non riesce a leggere il codice a questa riga, quindi il programma non parte: il messaggio di Python dice cosa si aspettava.",
+    "troppo complesso": "Codice troppo complesso o non leggibile",
+    "troppo grande": "La richiesta è troppo grande: il codice può avere al massimo 100.000 caratteri."
+  },
+  "perche": {
+    "it": {
+      "B006": "Il valore di default viene creato una volta sola, quando Python legge il `def`, non a ogni chiamata. Se la funzione cambia la lista (per esempio con `voti.append(10)`), la modifica resta: la chiamata dopo trova la lista già piena invece che vuota. Con `None` e `if voti is None: voti = []` ogni chiamata parte da una lista nuova.",
+      "B007": "Se il ciclo non usa la variabile, chiamarla `_` dice a chi legge \"qui mi serve solo ripetere\". Con un nome vero, chi legge cerca dove viene usata e non la trova.",
+      "B012": "Il blocco `finally` viene eseguito sempre, anche quando c'è un errore. Se dentro c'è un `return` (o `break`, `continue`), la funzione esce normalmente e l'errore viene buttato via: il programma sembra andare bene ma il problema resta nascosto.",
+      "B904": "Quando dentro un `except` lanci un errore nuovo, con `from errore` Python mostra anche la causa vera. Senza, nel messaggio sembra che il primo errore sia successo mentre gestivi l'altro, e capire cosa è andato storto è più difficile.",
+      "BLE001": "`Exception` comprende quasi tutti gli errori, anche quelli che non ti aspetti e che vorresti vedere. Scrivere gli errori precisi lascia passare quelli veri.",
+      "C416": "`[x for x in lista]` prende ogni elemento e lo rimette uguale: è una copia. `list(lista)` fa la stessa cosa e dice subito che è una copia.",
+      "C901": "Ogni `if`, `for` e `while` apre una strada in più dentro la funzione. Con troppe strade è difficile provarle tutte e capire cosa succede. Dividerla in funzioni piccole, ognuna con un nome, rende ogni pezzo facile da leggere e da provare.",
+      "E711": "`==` chiede all'oggetto se è uguale, e ogni oggetto può rispondere a modo suo. `is` controlla se è proprio lo stesso oggetto. `None` esiste una volta sola in tutto il programma, quindi `is None` è la domanda giusta e non sbaglia mai.",
+      "E712": "`if x:` controlla già se `x` è vero. Scrivere `== True` aggiunge un confronto che non serve, e con valori come `1` o `\"ciao\"` può dare un risultato diverso da quello che pensi.",
+      "E722": "`except:` da solo prende ogni errore, anche quelli che non c'entrano: un nome scritto male (`NameError`) o Ctrl+C per fermare il programma. Il programma va avanti come se niente fosse e non scopri dov'è il problema. Se scrivi l'errore che ti aspetti, gli altri restano visibili.",
+      "E741": "In molti caratteri `l` (elle) sembra `1` (uno) e `O` sembra `0` (zero). Chi legge il codice può sbagliarsi, e anche tu tra qualche giorno.",
+      "F401": "Ogni `import` carica un modulo e chi legge si aspetta di vederlo usato. Se non serve, è una riga che confonde e rallenta un po' l'avvio.",
+      "F631": "`assert (x > 0, \"messaggio\")` crea una tupla di due elementi, e una tupla non vuota è sempre vera. Quindi l'`assert` passa sempre, anche quando `x` è negativo, e non ti avvisa mai.",
+      "F632": "`is` non controlla il valore, controlla se è proprio lo stesso oggetto in memoria. Con i numeri piccoli a volte funziona per caso, con altri no: lo stesso codice può dare risultati diversi. `==` controlla il valore, ed è quello che vuoi.",
+      "F811": "Python legge il file dall'alto in basso. Quando trova di nuovo `def f`, la seconda versione prende il posto della prima, che sparisce senza nessun avviso. Se le due funzioni dovevano fare cose diverse, una delle due non viene mai usata.",
+      "F821": "Python cerca il nome prima dentro la funzione, poi fuori. Se non lo trova da nessuna parte si ferma con `NameError`. Succede spesso con i dati di un oggetto: dentro un metodo `prodotti` da solo non esiste, esiste `self.prodotti`.",
+      "F841": "Una variabile che non usi è spesso il segno di un errore: magari volevi usarla più sotto e hai scritto un altro nome. Se non ti serve davvero, toglierla rende il codice più chiaro.",
+      "N802": "In Python le funzioni si scrivono in minuscolo con il trattino basso, le maiuscole si usano per le classi. Se segui questa regola, chi legge capisce subito cos'è una cosa dal nome.",
+      "N805": "Quando scrivi `carrello.add(pasta)`, Python passa da solo `carrello` come primo valore del metodo. Se il primo parametro non è `self`, quel posto lo prende il tuo parametro: `prodotto` diventa il carrello e la pasta non ha più posto, e Python dice che hai passato un valore di troppo.",
+      "N806": "Le maiuscole in Python indicano una costante, un valore che non cambia mai. Una variabile dentro una funzione cambia, quindi va in minuscolo.",
+      "PLR2004": "Tra un mese `if x > 42` non dice perché 42. Con una costante (`MAX_PRODOTTI = 42`) il numero ha un nome, e se cambia lo cambi in un posto solo.",
+      "RET505": "Quando la funzione arriva a un `return`, esce subito. Il codice dopo l'`if` viene eseguito solo se la condizione era falsa, quindi l'`else` non serve e il codice resta meno rientrato.",
+      "RUF016": "`lista[0, 1]` chiede l'elemento alla posizione \"0, 1\", che non esiste: una lista si legge con un numero solo o con `inizio:fine`. Python si ferma con `TypeError`. Spesso manca una virgola tra due liste scritte una dopo l'altra.",
+      "SIM102": "Se dentro il primo `if` c'è solo il secondo, le due condizioni devono essere vere insieme: `and` lo dice in una riga, con un livello di rientro in meno.",
+      "SIM108": "Quando l'`if` e l'`else` fanno solo `x = qualcosa`, la scelta si può scrivere su una riga: `x = a if condizione else b`. Si legge come una frase.",
+      "SIM110": "Un `for` che restituisce `True` appena trova qualcosa è esattamente quello che fa `any()`. Con `any()` la riga dice subito la domanda: \"c'è almeno uno che…?\".",
+      "SIM118": "`chiave in d` cerca già tra le chiavi del dict. `.keys()` aggiunge un passaggio che non serve e rende la riga più lunga.",
+      "UP032": "Con la f-string il valore sta dentro il testo, al suo posto: `f\"Ciao {nome}\"`. Con `.format()` devi contare le graffe e trovare il valore alla fine della riga.",
+      "W605": "In una stringa la barra `\\` serve per i caratteri speciali, come `\\n` (a capo). `\\d` non è uno di questi: oggi Python la tiene così com'è e scrive un avviso, ma nelle prossime versioni sarà un errore. Con due barre (`\\\\d`) o con `r\"...\"` dici chiaramente che vuoi proprio la barra."
+    }
+  }
+}

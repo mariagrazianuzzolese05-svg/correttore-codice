@@ -1,95 +1,54 @@
 {
   "components": {
     "schemas": {
-      "Consiglio": {
+      "Correzione": {
+        "description": "La correzione calcolata da Ruff sulle righe scritte dall'utente.",
         "properties": {
-          "colonna": {
-            "title": "Colonna",
+          "a_riga": {
+            "title": "A Riga",
             "type": "integer"
           },
-          "link": {
-            "title": "Link",
-            "type": "string"
-          },
-          "messaggio": {
-            "title": "Messaggio",
-            "type": "string"
-          },
-          "regola": {
-            "title": "Regola",
-            "type": "string"
-          },
-          "riga": {
-            "title": "Riga",
+          "da_riga": {
+            "title": "Da Riga",
             "type": "integer"
           },
-          "tipo": {
-            "enum": [
-              "si rompe",
-              "stile"
-            ],
-            "title": "Tipo",
+          "dopo": {
+            "description": "Il testo che prende il posto di quelle righe; vuoto = toglierle",
+            "title": "Dopo",
+            "type": "string"
+          },
+          "prima": {
+            "description": "Le righe da_riga..a_riga come le ha scritte",
+            "title": "Prima",
             "type": "string"
           }
         },
         "required": [
-          "riga",
-          "colonna",
-          "regola",
-          "tipo",
-          "messaggio",
-          "link"
+          "da_riga",
+          "a_riga",
+          "prima",
+          "dopo"
         ],
-        "title": "Consiglio",
+        "title": "Correzione",
         "type": "object"
       },
-      "ErroreSintassi": {
+      "Esempio": {
+        "description": "Un esempio scritto da noi, quando Ruff non sa correggere la riga.",
         "properties": {
-          "colonna": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Colonna"
-          },
-          "messaggio": {
-            "title": "Messaggio",
+          "dopo": {
+            "title": "Dopo",
             "type": "string"
           },
-          "riga": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Riga"
-          },
-          "testo_riga": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Testo Riga"
+          "prima": {
+            "title": "Prima",
+            "type": "string"
           }
         },
         "required": [
-          "riga",
-          "colonna",
-          "messaggio",
-          "testo_riga"
+          "prima",
+          "dopo"
         ],
-        "title": "ErroreSintassi",
+        "title": "Esempio",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -108,7 +67,7 @@
       "RichiestaCorrezione": {
         "properties": {
           "codice": {
-            "maxLength": 20000,
+            "maxLength": 100000,
             "minLength": 1,
             "title": "Codice",
             "type": "string"
@@ -132,30 +91,23 @@
       },
       "RispostaCorrezione": {
         "properties": {
-          "consigli": {
-            "items": {
-              "$ref": "#/components/schemas/Consiglio"
-            },
-            "title": "Consigli",
-            "type": "array"
-          },
-          "errori": {
-            "items": {
-              "$ref": "#/components/schemas/ErroreSintassi"
-            },
-            "title": "Errori",
-            "type": "array"
-          },
           "valido": {
             "description": "true se la sintassi è giusta; i consigli possono esserci lo stesso",
             "title": "Valido",
             "type": "boolean"
+          },
+          "voci": {
+            "description": "La lista \"Cosa correggere\", già in ordine",
+            "items": {
+              "$ref": "#/components/schemas/Voce"
+            },
+            "title": "Voci",
+            "type": "array"
           }
         },
         "required": [
           "valido",
-          "errori",
-          "consigli"
+          "voci"
         ],
         "title": "RispostaCorrezione",
         "type": "object"
@@ -199,6 +151,120 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "Voce": {
+        "description": "Una voce della lista \"Cosa correggere\": errore, avviso o consiglio.",
+        "properties": {
+          "colonna": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colonna"
+          },
+          "correzione": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Correzione"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "esempio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Esempio"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "messaggio": {
+            "description": "La frase in italiano per chi impara",
+            "title": "Messaggio",
+            "type": "string"
+          },
+          "messaggio_python": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Il messaggio di Python in inglese, per errori e avvisi",
+            "title": "Messaggio Python"
+          },
+          "perche": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La spiegazione del bottone \"Perché?\"",
+            "title": "Perche"
+          },
+          "regola": {
+            "description": "\"sintassi\", \"python\" (avviso di Python) o il codice di Ruff",
+            "title": "Regola",
+            "type": "string"
+          },
+          "riga": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Riga"
+          },
+          "testo_riga": {
+            "description": "La riga come l'ha scritta; vuota se non c'è",
+            "title": "Testo Riga",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "errore",
+              "si rompe",
+              "stile"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "riga",
+          "colonna",
+          "tipo",
+          "regola",
+          "messaggio",
+          "messaggio_python",
+          "perche",
+          "testo_riga",
+          "correzione",
+          "esempio",
+          "link"
+        ],
+        "title": "Voce",
+        "type": "object"
       }
     }
   },
@@ -236,7 +302,7 @@
             "description": "Il corpo della richiesta non è testo UTF-8 valido"
           },
           "413": {
-            "description": "La richiesta è troppo grande: il codice può avere al massimo 20.000 caratteri."
+            "description": "La richiesta è troppo grande: il codice può avere al massimo 100.000 caratteri."
           },
           "422": {
             "content": {

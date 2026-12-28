@@ -2,9 +2,9 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.avvisi import avvisi_di_python, togli_doppioni
-from app.consigli import Consiglio, Livello, consigli_di_stile
-from app.correttore import ErroreSintassi, controlla_sintassi
-from app.grandezza import MESSAGGIO, LimiteGrandezza
+from app.consigli import Livello, consigli_di_stile
+from app.correttore import controlla_sintassi
+from app.grandezza import MAX_CARATTERI, MESSAGGIO, LimiteGrandezza
 from app.limite import (
     FINESTRA_SECONDI,
     MESSAGGI,
@@ -12,11 +12,14 @@ from app.limite import (
     LimiteRichieste,
     ip_del_cliente,
 )
+from app.voci import Tipo, Voce
 
 app = FastAPI(title="correttore-codice")
 app.add_middleware(LimiteGrandezza)
 
-MAX_CARATTERI = 20_000
+# Nella lista "Cosa correggere" prima gli errori, poi quello che può rompersi,
+# poi i consigli; a parità di tipo in ordine di riga e di colonna.
+ORDINE: dict[Tipo, int] = {"errore": 0, "si rompe": 1, "stile": 2}
 
 limite = LimiteRichieste(RICHIESTE_AL_MINUTO, FINESTRA_SECONDI)
 
@@ -30,8 +33,7 @@ class RispostaCorrezione(BaseModel):
     valido: bool = Field(
         description="true se la sintassi è giusta; i consigli possono esserci lo stesso"
     )
-    errori: list[ErroreSintassi]
-    consigli: list[Consiglio]
+    voci: list[Voce] = Field(description='La lista "Cosa correggere", già in ordine')
 
 
 @app.get("/healthz")
@@ -76,8 +78,8 @@ def correggi(richiesta: RichiestaCorrezione) -> RispostaCorrezione:
 def correggi_codice(codice: str, livello: Livello) -> RispostaCorrezione:
     errori = controlla_sintassi(codice)
     if errori:
-        return RispostaCorrezione(valido=False, errori=errori, consigli=[])
+        return RispostaCorrezione(valido=False, voci=errori)
     consigli = consigli_di_stile(codice, livello)
     avvisi = togli_doppioni(consigli, avvisi_di_python(codice))
-    tutti = sorted(consigli + avvisi, key=lambda c: (c.riga, c.colonna))
-    return RispostaCorrezione(valido=True, errori=[], consigli=tutti)
+    voci = sorted(consigli + avvisi, key=lambda v: (ORDINE[v.tipo], v.riga, v.colonna))
+    return RispostaCorrezione(valido=True, voci=voci)
