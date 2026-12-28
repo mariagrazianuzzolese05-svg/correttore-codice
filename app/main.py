@@ -1,5 +1,6 @@
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.avvisi import avvisi_di_python, togli_doppioni
@@ -14,11 +15,13 @@ from app.limite import (
     LimiteRichieste,
     ip_del_cliente,
 )
-from app.pagine import pagina_come_funziona, pagina_correggi
+from app.pagine import STATICI, pagina_come_funziona, pagina_correggi
 from app.voci import Tipo, Voce
 
 app = FastAPI(title="correttore-codice")
 app.add_middleware(LimiteGrandezza)
+# CSS, JavaScript e icona della pagina, così come sono nei file.
+app.mount("/statici", StaticFiles(directory=STATICI), name="statici")
 
 # Nella lista "Cosa correggere" prima gli errori, poi quello che può rompersi,
 # poi i consigli; a parità di tipo in ordine di riga e di colonna.

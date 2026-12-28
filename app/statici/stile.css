@@ -1,0 +1,618 @@
+/* I colori e la disposizione del mock-up approvato (interfaccia v0.1).
+   Niente font da altri siti: si usano quelli del sistema. */
+
+:root {
+  --sfondo: #f7f6f2;
+  --pannello: #ffffff;
+  --testo: #1c1c1e;
+  --spento: #5f5f66;
+  --linea: #e4e2dc;
+  --accento: #0f766e;
+  --su-accento: #ffffff;
+  --ok: #1f6b45;
+  --ok-sfondo: #e8f4ec;
+  --errore: #a8201a;
+  --errore-sfondo: #fdecea;
+  --si-rompe: #9a3b00;
+  --si-rompe-sfondo: #fdeedf;
+  --stile: #6b5300;
+  --stile-sfondo: #fff6d6;
+  --codice-sfondo: #fbfaf7;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+/* Tema scuro: quello del sistema, se non hai scelto il chiaro con il bottone. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="chiaro"]) {
+    --sfondo: #16171a;
+    --pannello: #1f2024;
+    --testo: #ececec;
+    --spento: #a6a6ae;
+    --linea: #34353b;
+    --accento: #2dd4bf;
+    --su-accento: #0b1f1c;
+    --ok: #7ee2ac;
+    --ok-sfondo: #173022;
+    --errore: #ff9a90;
+    --errore-sfondo: #3a1d1b;
+    --si-rompe: #ffb27a;
+    --si-rompe-sfondo: #3a2614;
+    --stile: #f2d16b;
+    --stile-sfondo: #332b12;
+    --codice-sfondo: #1a1b1e;
+    color-scheme: dark;
+  }
+}
+
+:root[data-tema="scuro"] {
+  --sfondo: #16171a;
+  --pannello: #1f2024;
+  --testo: #ececec;
+  --spento: #a6a6ae;
+  --linea: #34353b;
+  --accento: #2dd4bf;
+  --su-accento: #0b1f1c;
+  --ok: #7ee2ac;
+  --ok-sfondo: #173022;
+  --errore: #ff9a90;
+  --errore-sfondo: #3a1d1b;
+  --si-rompe: #ffb27a;
+  --si-rompe-sfondo: #3a2614;
+  --stile: #f2d16b;
+  --stile-sfondo: #332b12;
+  --codice-sfondo: #1a1b1e;
+  color-scheme: dark;
+}
+
+/* Un elemento nascosto resta nascosto, anche se sotto ha display: flex. */
+[hidden] {
+  display: none !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sfondo);
+  color: var(--testo);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+}
+
+a {
+  color: var(--accento);
+}
+
+a:hover {
+  color: var(--testo);
+}
+
+textarea,
+pre,
+code,
+.codice {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+}
+
+textarea:focus,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accento);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+/* Testo solo per chi usa un lettore di schermo. */
+.solo-lettori {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Testata */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--pannello);
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--testo);
+  text-decoration: none;
+}
+
+.logo span {
+  color: var(--accento);
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+nav a {
+  padding: 12px;
+  font-size: 14px;
+  color: var(--spento);
+  text-decoration: none;
+}
+
+nav a[aria-current="page"] {
+  color: var(--testo);
+  font-weight: 600;
+}
+
+#cambia-tema {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--linea);
+  background: var(--pannello);
+  color: var(--testo);
+}
+
+/* Il simbolo del bottone: la luna nel tema chiaro, il sole nel tema scuro. */
+#cambia-tema::before {
+  content: "☾";
+  font-size: 18px;
+}
+
+:root[data-tema="scuro"] #cambia-tema::before {
+  content: "☀";
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="chiaro"]) #cambia-tema::before {
+    content: "☀";
+  }
+}
+
+/* Pagina Correggi: codice a sinistra, lista a destra */
+main.correggi {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  align-items: start;
+  gap: 24px;
+  padding: 28px 32px;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  flex: 1;
+}
+
+main.correggi > section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 0 0 4px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+main.correggi p {
+  margin: 0;
+}
+
+#codice {
+  min-height: 320px;
+  width: 100%;
+  resize: vertical;
+  background: var(--codice-sfondo);
+  color: var(--testo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* Il codice letto, con i numeri di riga */
+#codice-letto {
+  background: var(--codice-sfondo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  min-height: 320px;
+  padding: 14px 0;
+  overflow-x: auto;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.riga {
+  display: flex;
+  scroll-margin-top: 80px;
+}
+
+.riga .numero {
+  width: 44px;
+  flex: none;
+  text-align: right;
+  padding-right: 12px;
+  color: var(--spento);
+  user-select: none;
+  border-right: 1px solid var(--linea);
+}
+
+.riga .testo {
+  padding: 0 16px;
+  white-space: pre;
+}
+
+.riga.errore {
+  background: var(--errore-sfondo);
+  box-shadow: inset 3px 0 var(--errore);
+}
+
+.riga.si-rompe {
+  background: var(--si-rompe-sfondo);
+  box-shadow: inset 3px 0 var(--si-rompe);
+}
+
+.riga.stile {
+  background: var(--stile-sfondo);
+  box-shadow: inset 3px 0 var(--stile);
+}
+
+.riga.evidenziata {
+  outline: 2px solid var(--accento);
+  outline-offset: -2px;
+}
+
+.azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+#correggi {
+  padding: 0 24px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accento);
+  color: var(--su-accento);
+  font-weight: 600;
+}
+
+#modifica {
+  padding: 0 22px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--pannello);
+  color: var(--testo);
+  font-weight: 600;
+}
+
+#caratteri {
+  margin-left: auto;
+  color: var(--spento);
+  font-size: 13px;
+}
+
+/* La lista "Cosa correggere": resta ferma mentre scorri il codice */
+#risultati {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+#vuoto {
+  border: 1px dashed var(--linea);
+  border-radius: 12px;
+  padding: 20px;
+  color: var(--spento);
+  line-height: 1.5;
+}
+
+#vuoto strong {
+  color: var(--testo);
+}
+
+#esito {
+  border-radius: 12px;
+  padding: 14px 16px;
+  line-height: 1.4;
+}
+
+#esito.ok {
+  background: var(--ok-sfondo);
+  color: var(--ok);
+}
+
+#esito.errore {
+  background: var(--errore-sfondo);
+  color: var(--errore);
+}
+
+#esito-testo {
+  display: block;
+  color: var(--testo);
+  margin-top: 4px;
+}
+
+#fatto {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+#voci {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Una voce */
+.voce {
+  background: var(--pannello);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.voce .testa {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.voce .etichetta {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.voce.errore .etichetta {
+  color: var(--errore);
+  background: var(--errore-sfondo);
+}
+
+.voce.si-rompe .etichetta {
+  color: var(--si-rompe);
+  background: var(--si-rompe-sfondo);
+}
+
+.voce.stile .etichetta {
+  color: var(--stile);
+  background: var(--stile-sfondo);
+}
+
+.voce .vai {
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 12px 4px;
+  margin: -12px 0;
+}
+
+.voce .stessa-riga {
+  font-size: 13px;
+  color: var(--spento);
+}
+
+/* Il messaggio di Python, in inglese come nell'editor: in alto e in grassetto */
+.voce .python {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.voce .messaggio,
+.voce .perche {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.voce .messaggio code,
+.voce .perche code {
+  font-size: 13px;
+  background: var(--codice-sfondo);
+  border: 1px solid var(--linea);
+  border-radius: 5px;
+  padding: 0 4px;
+}
+
+.voce .prima-e-dopo {
+  display: grid;
+  gap: 6px;
+}
+
+.voce .titoletto {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--spento);
+}
+
+.voce pre {
+  margin: 0;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  overflow-x: auto;
+}
+
+.voce.errore .prima {
+  background: var(--errore-sfondo);
+}
+
+.voce.si-rompe .prima {
+  background: var(--si-rompe-sfondo);
+}
+
+.voce.stile .prima {
+  background: var(--stile-sfondo);
+}
+
+.voce .dopo {
+  background: var(--ok-sfondo);
+}
+
+.voce .bottoni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.voce .applica {
+  padding: 0 16px;
+  border: 1px solid var(--accento);
+  border-radius: 10px;
+  background: var(--pannello);
+  color: var(--accento);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.voce .apri-perche {
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--accento);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.voce .apri-perche::after {
+  content: " ▾";
+}
+
+.voce .apri-perche[aria-expanded="true"]::after {
+  content: " ▴";
+}
+
+.voce .perche {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--codice-sfondo);
+  border: 1px solid var(--linea);
+  font-size: 14px;
+}
+
+/* Pagina Come funziona */
+main.come-funziona {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 36px 32px;
+  flex: 1;
+  line-height: 1.6;
+}
+
+main.come-funziona h1 {
+  font-size: 28px;
+}
+
+main.come-funziona h2 {
+  margin-top: 24px;
+}
+
+.ordine {
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ordine li {
+  background: var(--pannello);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.ordine .errore {
+  color: var(--errore);
+}
+
+.ordine .si-rompe {
+  color: var(--si-rompe);
+}
+
+.ordine .stile {
+  color: var(--stile);
+}
+
+.bottone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: var(--accento);
+  color: var(--su-accento);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bottone:hover {
+  color: var(--su-accento);
+}
+
+footer {
+  text-align: center;
+  color: var(--spento);
+  font-size: 13px;
+  padding: 8px 16px 28px;
+}
+
+/* Schermi stretti (telefono): la lista va sotto il codice */
+@media (max-width: 900px) {
+  main.correggi {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 16px;
+  }
+
+  #risultati {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  header {
+    padding: 12px 16px;
+  }
+}

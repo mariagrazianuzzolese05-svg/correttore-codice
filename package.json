@@ -1,0 +1,12 @@
+{
+  "name": "correttore-codice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-coverage-include=app/statici/logica.js 'tests/js/*.test.js'",
+    "mutanti": "stryker run"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "10.3.0"
+  }
+}

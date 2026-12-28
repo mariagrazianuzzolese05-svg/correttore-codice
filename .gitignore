@@ -223,3 +223,8 @@ __marimo__/
 .streamlit/secrets.toml
 .vscode/
 mutants/
+
+# Node (test e mutanti del JavaScript)
+node_modules/
+.stryker-tmp/
+reports/
