@@ -17,7 +17,14 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.14"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22"
       - run: pip install -r requirements-dev.lock
+      # Chromium per i test nel browser vero (tests/test_browser.py).
+      - run: python -m playwright install --with-deps chromium
+      # JavaScript: versioni bloccate da package-lock.json.
+      - run: npm ci
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy --strict app tests
@@ -27,3 +34,7 @@ jobs:
           mutmut run
           mutmut results
           test -z "$(mutmut results)"
+      # Test della logica della pagina con copertura al 100%.
+      - run: npm test
+      # Mutanti del JavaScript (Stryker): si ferma se ne sopravvive anche uno.
+      - run: npx stryker run

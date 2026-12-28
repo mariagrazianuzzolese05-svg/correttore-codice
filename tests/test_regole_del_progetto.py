@@ -110,8 +110,10 @@ async def chiamata_semplice_con_await(r):
 
 
 # Questi test non servono a uccidere mutanti: test_schema prova lo schema
-# dell'API dall'esterno, questo file controlla le regole del progetto.
-FUORI_DA_MUTMUT = {"test_schema.py", "test_regole_del_progetto.py"}
+# dell'API dall'esterno, questo file controlla le regole del progetto,
+# test_browser controlla CSS e sicurezza in un browser vero (lento, e i
+# mutanti Python li uccidono gli altri test).
+FUORI_DA_MUTMUT = {"test_schema.py", "test_regole_del_progetto.py", "test_browser.py"}
 
 
 def test_mutmut_usa_tutti_i_file_di_test() -> None:

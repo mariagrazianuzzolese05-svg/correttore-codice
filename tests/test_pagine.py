@@ -1,5 +1,6 @@
 """Le pagine HTML: si aprono, sono scritte bene e hanno tutti i pezzi che userà il JS."""
 
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.grandezza import MAX_CARATTERI
 from app.main import app
-from app.pagine import pagina
+from app.pagine import STATICI, pagina
 
 client = TestClient(app)
 
@@ -86,9 +87,75 @@ def test_la_pagina_e_scritta_bene(indirizzo: str) -> None:
 @pytest.mark.parametrize("indirizzo", INDIRIZZI)
 def test_niente_da_altri_siti(indirizzo: str) -> None:
     pagina = leggi(indirizzo)
-    assert [t for t, _ in pagina.elementi if t in {"script", "link", "img"}] == []
+    # Quello che la pagina carica da sola (stile, icona, script) viene da qui.
+    caricati = [
+        a.get("href") or a.get("src")
+        for t, a in pagina.elementi
+        if t in {"script", "link", "img"}
+    ]
+    assert caricati == ["/statici/icona.svg", "/statici/stile.css"]
+    for indirizzo_file in caricati:
+        assert client.get(str(indirizzo_file)).status_code == 200
     esterni = {a["href"] for a in pagina.con("href") if "//" in (a["href"] or "")}
     assert esterni <= LINK_ESTERNI
+
+
+@pytest.mark.parametrize("indirizzo", INDIRIZZI)
+def test_le_regole_di_sicurezza_della_pagina(indirizzo: str) -> None:
+    intestazioni = client.get(indirizzo).headers
+    assert intestazioni["content-security-policy"] == (
+        "default-src 'self'; object-src 'none'; base-uri 'none'; "
+        "form-action 'none'; frame-ancestors 'none'"
+    )
+    assert intestazioni["x-content-type-options"] == "nosniff"
+    assert intestazioni["referrer-policy"] == "no-referrer"
+
+
+@pytest.mark.parametrize(
+    ("file", "tipo"),
+    [
+        ("stile.css", "text/css; charset=utf-8"),
+        ("icona.svg", "image/svg+xml"),
+        ("logica.js", "text/javascript; charset=utf-8"),
+    ],
+)
+def test_i_file_statici(file: str, tipo: str) -> None:
+    risposta = client.get(f"/statici/{file}")
+    assert risposta.status_code == 200
+    assert risposta.headers["content-type"] == tipo
+    assert risposta.content == (STATICI / file).read_bytes()
+
+
+def test_solo_i_file_della_cartella_statici() -> None:
+    assert client.get("/statici/../main.py").status_code == 404
+    assert client.get("/statici/non-esiste.css").status_code == 404
+
+
+def test_il_limite_del_javascript_e_quello_del_server() -> None:
+    logica = (STATICI / "logica.js").read_text(encoding="utf-8")
+    [riga] = [r for r in logica.splitlines() if "const MAX_CARATTERI" in r]
+    assert riga == f"export const MAX_CARATTERI = {MAX_CARATTERI};"
+
+
+def test_lo_stile_ha_tutti_e_due_i_temi() -> None:
+    stile = (STATICI / "stile.css").read_text(encoding="utf-8")
+    assert "@media (prefers-color-scheme: dark)" in stile
+    assert ':root[data-tema="scuro"]' in stile
+    # Ogni colore del tema chiaro c'è anche nel tema scuro, nei due punti.
+    chiaro = stile[: stile.index("@media (prefers-color-scheme: dark)")]
+    nomi = set(re.findall(r"(--[\w-]+):\s*#", chiaro))
+    for blocco in stile.split(":root")[2:4]:
+        assert set(re.findall(r"(--[\w-]+):\s*#", blocco)) == nomi
+    assert len(nomi) == 16
+
+
+def test_ogni_classe_della_pagina_ha_il_suo_stile() -> None:
+    stile = (STATICI / "stile.css").read_text(encoding="utf-8")
+    classi_css = set(re.findall(r"\.([a-z][\w-]*)", stile))
+    for indirizzo in INDIRIZZI:
+        for a in leggi(indirizzo).con("class"):
+            for classe in str(a["class"]).split():
+                assert classe in classi_css, classe
 
 
 @pytest.mark.parametrize(("indirizzo", "corrente"), list(INDIRIZZI.items()))
