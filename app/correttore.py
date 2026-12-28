@@ -1,5 +1,14 @@
 import warnings
 
+from app.correzioni import A_CAPO
+from app.sintassi import (
+    CORREZIONI,
+    NON_SI_COMPILA,
+    SPIEGAZIONI,
+    correzione_sicura,
+    esempio,
+    quale_errore,
+)
 from app.voci import Voce
 
 NOME_FILE = "<codice>"
@@ -27,22 +36,8 @@ def controlla_sintassi(codice: str) -> list[Voce]:
     try:
         compile(codice, NOME_FILE, "exec")
     except SyntaxError as errore:
-        return [
-            Voce(
-                riga=errore.lineno,
-                colonna=errore.offset,
-                tipo="errore",
-                regola="sintassi",
-                messaggio=NON_SI_LEGGE,
-                messaggio_python=errore.msg,
-                perche=None,
-                testo_riga=(errore.text or "").rstrip("\n"),
-                correzione=None,
-                esempio=None,
-                link=LINK,
-            )
-        ]
-    except (ValueError, RecursionError, MemoryError):
+        return [voce_dell_errore(codice, errore)]
+    except NON_SI_COMPILA:
         return [
             Voce(
                 riga=None,
@@ -59,3 +54,48 @@ def controlla_sintassi(codice: str) -> list[Voce]:
             )
         ]
     return []
+
+
+def voce_dell_errore(codice: str, errore: SyntaxError) -> Voce:
+    """L'errore di Python come voce: in italiano se è uno di quelli che conosciamo."""
+    righe = A_CAPO.split(codice)
+    riga = errore.lineno or 0
+    # Per alcuni errori (es. `return` fuori da una funzione) Python non dà il testo
+    # della riga: lo prendiamo dal codice.
+    testo = righe[riga - 1] if 0 < riga <= len(righe) else ""
+    nome = quale_errore(errore.msg)
+    if nome is None:
+        return Voce(
+            riga=errore.lineno,
+            colonna=errore.offset,
+            tipo="errore",
+            regola="sintassi",
+            messaggio=NON_SI_LEGGE,
+            messaggio_python=errore.msg,
+            perche=None,
+            testo_riga=testo,
+            correzione=None,
+            esempio=None,
+            link=LINK,
+        )
+    correttore = CORREZIONI.get(nome)
+    if correttore is None or errore.offset is None:
+        nuova = None
+    else:
+        nuova = correttore(righe, riga, errore.offset, errore.msg)
+    correzione = correzione_sicura(righe, riga, nuova, NOME_FILE)
+    spiegazione = SPIEGAZIONI[nome]
+    return Voce(
+        riga=errore.lineno,
+        colonna=errore.offset,
+        tipo="errore",
+        regola="sintassi",
+        messaggio=spiegazione.messaggio,
+        messaggio_python=errore.msg,
+        perche=spiegazione.perche,
+        testo_riga=testo,
+        correzione=correzione,
+        # L'esempio serve solo quando non c'è una correzione sicura della riga.
+        esempio=None if correzione else esempio(nome),
+        link=LINK,
+    )

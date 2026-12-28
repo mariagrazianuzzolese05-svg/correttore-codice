@@ -1,4 +1,150 @@
 {
+  "errori di sintassi": {
+    "assegnare a una chiamata": {
+      "esempio": [
+        "calcola() = 10",
+        "risultato = calcola()"
+      ],
+      "messaggio": "A sinistra dell'`=` ci va un nome, non una chiamata di funzione.",
+      "messaggio_python": "cannot assign to function call.*",
+      "perche": "`=` mette il valore di destra nel nome di sinistra. `f()` non è un nome ma il risultato di una chiamata, e lì dentro non si può mettere niente. Forse volevi confrontare con `==`, oppure salvare il risultato in una variabile."
+    },
+    "blocco vuoto": {
+      "esempio": [
+        "if x > 0:\nprint(x)",
+        "if x > 0:\n    print(x)"
+      ],
+      "messaggio": "Dopo i `:` della riga sopra serve almeno una riga spostata a destra.",
+      "messaggio_python": "expected an indented block after .* on line \\d+",
+      "perche": "Il blocco di un `def`, `if`, `for`… è fatto dalle righe spostate a destra (di solito 4 spazi) sotto la riga con i `:`. Se la riga dopo non è spostata, il blocco è vuoto e Python non lo accetta. Se non sai ancora cosa scrivere, metti `pass`."
+    },
+    "break fuori": {
+      "esempio": [
+        "while True:\n    riga = input()\nbreak",
+        "while True:\n    riga = input()\n    break"
+      ],
+      "messaggio": "`break` e `continue` si possono usare solo dentro un ciclo `for` o `while`.",
+      "messaggio_python": "'(break|continue)' (outside loop|not properly in loop)",
+      "perche": "`break` esce dal ciclo e `continue` passa al giro dopo: senza un ciclo intorno non hanno niente da fermare o da saltare. Spesso la riga non è spostata abbastanza a destra per stare dentro il ciclo."
+    },
+    "due punti": {
+      "esempio": [
+        "def somma(a, b)",
+        "def somma(a, b):"
+      ],
+      "messaggio": "Mancano i due punti `:` alla fine di questa riga.",
+      "messaggio_python": "expected ':'",
+      "perche": "Le righe che aprono un blocco (`def`, `if`, `elif`, `else`, `for`, `while`, `try`, `except`, `class`) finiscono sempre con `:`. I due punti dicono a Python: adesso arrivano le righe spostate a destra che fanno parte di questo blocco."
+    },
+    "elif dopo else": {
+      "esempio": [
+        "if x > 0:\n    ...\nelse:\n    ...\nelif x == 0:\n    ...",
+        "if x > 0:\n    ...\nelif x == 0:\n    ...\nelse:\n    ..."
+      ],
+      "messaggio": "`elif` deve venire prima di `else`.",
+      "messaggio_python": "'elif' block follows an 'else' block",
+      "perche": "Python prova le condizioni in ordine: `if`, poi ogni `elif`, e `else` per ultimo, per tutti gli altri casi. Dopo l'`else` non restano casi, quindi lì un `elif` non ha senso."
+    },
+    "parentesi aperta": {
+      "esempio": [
+        "totale = (prezzo + iva",
+        "totale = (prezzo + iva)"
+      ],
+      "messaggio": "Questa parentesi si apre ma non si chiude mai.",
+      "messaggio_python": "'[(\\[{]' was never closed",
+      "perche": "Ogni `(`, `[` o `{` deve avere la sua chiusura. Finché non la trova, Python pensa che la riga continui sotto, e l'errore può sembrare più in basso di dove è davvero. Conta le parentesi aperte e quelle chiuse sulla riga."
+    },
+    "parentesi chiusa": {
+      "esempio": [
+        "x = (1 + 2))",
+        "x = (1 + 2)"
+      ],
+      "messaggio": "Questa parentesi chiude qualcosa che non è mai stato aperto.",
+      "messaggio_python": "unmatched '[)\\]}]'",
+      "perche": "Python legge da sinistra a destra e abbina ogni chiusura all'ultima parentesi aperta. Qui trova una `)`, `]` o `}` senza nessuna aperta prima: c'è una chiusa di troppo, oppure manca un'apertura più a sinistra."
+    },
+    "print": {
+      "esempio": [
+        "print 'ciao'",
+        "print('ciao')"
+      ],
+      "messaggio": "`print` vuole le parentesi: `print(...)`.",
+      "messaggio_python": "Missing parentheses in call to 'print'\\. Did you mean print\\(\\.\\.\\.\\)\\?",
+      "perche": "In Python 3 `print` è una funzione, e le funzioni si chiamano con le parentesi, come `len(x)`. `print` senza parentesi era del Python 2, che non si usa più."
+    },
+    "return fuori": {
+      "esempio": [
+        "def doppio(x):\n    y = x * 2\nreturn y",
+        "def doppio(x):\n    y = x * 2\n    return y"
+      ],
+      "messaggio": "`return` si può usare solo dentro una funzione.",
+      "messaggio_python": "'return' outside function",
+      "perche": "`return` vuol dire: esci dalla funzione e dai questo valore a chi l'ha chiamata. Fuori da una funzione non c'è nessuno a cui darlo. Spesso la riga non è spostata abbastanza a destra per stare dentro il `def`."
+    },
+    "rientro a metà": {
+      "esempio": [
+        "if x:\n        a = 1\n    b = 2",
+        "if x:\n    a = 1\nb = 2"
+      ],
+      "messaggio": "Questa riga torna indietro, ma non si allinea a nessuna riga sopra.",
+      "messaggio_python": "unindent does not match any outer indentation level",
+      "perche": "Quando un blocco finisce, la riga dopo deve tornare esattamente allo stesso punto di una riga più in alto (per esempio 0 o 4 spazi). Qui gli spazi sono una via di mezzo, e Python non sa a quale blocco appartiene."
+    },
+    "rientro inatteso": {
+      "esempio": [
+        "x = 1\n    y = 2",
+        "x = 1\ny = 2"
+      ],
+      "messaggio": "Questa riga è spostata a destra senza motivo.",
+      "messaggio_python": "unexpected indent",
+      "perche": "In Python gli spazi all'inizio della riga hanno un significato: si va più a destra solo dopo una riga che finisce con `:`. Una riga normale deve stare allineata a quella sopra."
+    },
+    "tab e spazi": {
+      "esempio": [
+        "\ta = 1  # con un tab",
+        "    a = 1  # con 4 spazi"
+      ],
+      "messaggio": "In questo rientro ci sono tab e spazi mescolati.",
+      "messaggio_python": "inconsistent use of tabs and spaces in indentation",
+      "perche": "Un tab e quattro spazi sullo schermo sembrano uguali, ma per Python sono cose diverse, e non può sapere quanto vale un tab. Usa solo spazi: quattro per ogni livello."
+    },
+    "uguale": {
+      "esempio": [
+        "if voto = 10:",
+        "if voto == 10:"
+      ],
+      "messaggio": "Per confrontare due valori si usa `==`, non `=`.",
+      "messaggio_python": "invalid syntax\\. Maybe you meant '==' or ':=' instead of '='\\?",
+      "perche": "`=` mette un valore in una variabile (`x = 1`). `==` chiede se due valori sono uguali (`x == 1`). Dentro un `if` o un `while` fai una domanda, quindi serve `==`."
+    },
+    "virgola": {
+      "esempio": [
+        "voti = [7 8 9]",
+        "voti = [7, 8, 9]"
+      ],
+      "messaggio": "Tra questi valori manca probabilmente una virgola.",
+      "messaggio_python": "invalid syntax\\. Perhaps you forgot a comma\\?",
+      "perche": "In una lista, in una tupla o tra gli argomenti di una funzione i valori si separano con `,`. Due valori uno accanto all'altro, senza niente in mezzo, per Python non hanno senso."
+    },
+    "virgolette": {
+      "esempio": [
+        "nome = 'Anna",
+        "nome = 'Anna'"
+      ],
+      "messaggio": "Il testo tra virgolette non si chiude su questa riga.",
+      "messaggio_python": "unterminated (f-)?string literal \\(detected at line \\d+\\)",
+      "perche": "Una stringa inizia e finisce con lo stesso tipo di virgolette (`'...'` oppure `\"...\"`) sulla stessa riga. Se manca quella finale, Python prende tutto il resto della riga come testo e non trova la fine."
+    },
+    "virgolette triple": {
+      "esempio": [
+        "\"\"\"Calcola il totale.",
+        "\"\"\"Calcola il totale.\"\"\""
+      ],
+      "messaggio": "Le virgolette triple `\"\"\"` si aprono ma non si chiudono mai.",
+      "messaggio_python": "unterminated triple-quoted string literal \\(detected at line \\d+\\)",
+      "perche": "Con tre virgolette il testo può andare su più righe, quindi Python cerca la chiusura fino alla fine del file. Se non la trova, tutto il codice sotto diventa testo."
+    }
+  },
   "esempi": {
     "it": {
       "B006": [
