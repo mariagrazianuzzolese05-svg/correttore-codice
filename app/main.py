@@ -3,7 +3,8 @@ from pydantic import BaseModel, Field
 
 from app.avvisi import avvisi_di_python, togli_doppioni
 from app.consigli import Livello, consigli_di_stile
-from app.correttore import controlla_sintassi
+from app.correttore import controlla_tutto
+from app.correzioni import A_CAPO, da_mostrare, sulle_righe_scritte
 from app.grandezza import MAX_CARATTERI, MESSAGGIO, LimiteGrandezza
 from app.limite import (
     FINESTRA_SECONDI,
@@ -76,10 +77,28 @@ def correggi(richiesta: RichiestaCorrezione) -> RispostaCorrezione:
 # Le funzioni con @app.get / @app.post solo chiamano una funzione normale:
 # mutmut salta le funzioni con decoratore, così la logica viene mutata lo stesso.
 def correggi_codice(codice: str, livello: Livello) -> RispostaCorrezione:
-    errori = controlla_sintassi(codice)
-    if errori:
+    controllo = controlla_tutto(codice)
+    errori = controllo.errori
+    if not errori:
+        altre = consigli_e_avvisi(codice, livello)
+    elif controllo.codice_letto is None:
+        # Dopo gli errori il codice non si legge: Ruff non può dare consigli.
         return RispostaCorrezione(valido=False, voci=errori)
+    else:
+        # I consigli si chiedono sulla copia letta (errori corretti o messi da
+        # parte, mai eseguita): così gli errori non nascondono i consigli, nemmeno
+        # quelli della stessa riga. Ogni voce mostra le righe come sono scritte.
+        righe = A_CAPO.split(codice)
+        altre = [
+            sulle_righe_scritte(v, righe)
+            for v in consigli_e_avvisi(controllo.codice_letto, livello)
+            if da_mostrare(v, controllo.messe_da_parte, righe)
+        ]
+    voci = sorted(errori + altre, key=lambda v: (ORDINE[v.tipo], v.riga, v.colonna))
+    return RispostaCorrezione(valido=not errori, voci=voci)
+
+
+def consigli_e_avvisi(codice: str, livello: Livello) -> list[Voce]:
+    """I consigli di Ruff e gli avvisi di Python, senza doppioni (codice valido)."""
     consigli = consigli_di_stile(codice, livello)
-    avvisi = togli_doppioni(consigli, avvisi_di_python(codice))
-    voci = sorted(consigli + avvisi, key=lambda v: (ORDINE[v.tipo], v.riga, v.colonna))
-    return RispostaCorrezione(valido=True, voci=voci)
+    return consigli + togli_doppioni(consigli, avvisi_di_python(codice))

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 # Il tipo decide l'ordine nella lista "Cosa correggere": prima gli errori, poi
 # quello che può rompersi, poi i consigli di stile.
@@ -43,3 +43,6 @@ class Voce(BaseModel):
     correzione: Correzione | None
     esempio: Esempio | None
     link: str
+    # Il nome di cui parla Ruff (es. `os` in "`os` imported but unused"). Resta
+    # dentro il programma: non finisce nella risposta.
+    _nome: str | None = PrivateAttr(default=None)
