@@ -38,3 +38,6 @@ jobs:
       - run: npm test
       # Mutanti del JavaScript (Stryker): si ferma se ne sopravvive anche uno.
       - run: npx stryker run
+      # Mutanti del JavaScript che collega la pagina (pagina.js, tema.js): ogni
+      # mutante si prova con i test nel browser. Circa 10 minuti.
+      - run: npx stryker run stryker.pagina.config.json
