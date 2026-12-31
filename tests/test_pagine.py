@@ -101,8 +101,16 @@ def test_niente_da_altri_siti(indirizzo: str) -> None:
     ]
     for indirizzo_file in caricati:
         assert client.get(str(indirizzo_file)).status_code == 200
-    esterni = {a["href"] for a in pagina.con("href") if "//" in (a["href"] or "")}
-    assert esterni <= LINK_ESTERNI
+    fuori = [a for a in pagina.con("href") if "//" in (a["href"] or "")]
+    assert {a["href"] for a in fuori} <= LINK_ESTERNI
+    # Un link a un altro sito si apre in una scheda nuova, così il correttore
+    # resta aperto; noopener: l'altro sito non può toccare la nostra pagina;
+    # noreferrer: non gli diciamo da quale pagina arriva chi clicca.
+    for a in fuori:
+        assert a.get("target") == "_blank"
+        assert a.get("rel") == "noopener noreferrer"
+    # I link interni invece restano nella stessa scheda.
+    assert all("target" not in a for a in pagina.con("href") if a not in fuori)
 
 
 @pytest.mark.parametrize("indirizzo", INDIRIZZI)
