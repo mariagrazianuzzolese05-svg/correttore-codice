@@ -93,7 +93,12 @@ def test_niente_da_altri_siti(indirizzo: str) -> None:
         for t, a in pagina.elementi
         if t in {"script", "link", "img"}
     ]
-    assert caricati == ["/statici/icona.svg", "/statici/stile.css"]
+    assert caricati == [
+        "/statici/icona.svg",
+        "/statici/stile.css",
+        "/statici/tema.js",
+        "/statici/pagina.js",
+    ]
     for indirizzo_file in caricati:
         assert client.get(str(indirizzo_file)).status_code == 200
     esterni = {a["href"] for a in pagina.con("href") if "//" in (a["href"] or "")}
@@ -117,6 +122,8 @@ def test_le_regole_di_sicurezza_della_pagina(indirizzo: str) -> None:
         ("stile.css", "text/css; charset=utf-8"),
         ("icona.svg", "image/svg+xml"),
         ("logica.js", "text/javascript; charset=utf-8"),
+        ("pagina.js", "text/javascript; charset=utf-8"),
+        ("tema.js", "text/javascript; charset=utf-8"),
     ],
 )
 def test_i_file_statici(file: str, tipo: str) -> None:

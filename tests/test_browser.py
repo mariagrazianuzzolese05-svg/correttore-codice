@@ -1,79 +1,12 @@
 """La pagina in un browser vero (Chromium, con Playwright): CSS e regole di sicurezza.
 
-Il server parte in un thread su una porta libera; il browser apre la pagina come
+Il server e il browser partono in conftest.py; il browser apre la pagina come
 farebbe una persona. Questi test non uccidono mutanti Python (vedi
 test_regole_del_progetto.py): controllano quello che solo un browser vede.
 """
 
-import os
-import socket
-import threading
-import time
-from collections.abc import Iterator
-
 import pytest
-import uvicorn
-from playwright.sync_api import Browser, ConsoleMessage, Page, expect, sync_playwright
-
-from app.main import app
-
-
-def porta_libera() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        porta: int = s.getsockname()[1]
-        return porta
-
-
-@pytest.fixture(scope="module")
-def indirizzo() -> Iterator[str]:
-    porta = porta_libera()
-    server = uvicorn.Server(uvicorn.Config(app, port=porta, log_level="warning"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    # Si aspetta che il server sia pronto, al massimo 30 secondi: largo, così
-    # anche un computer lento ci sta.
-    for _ in range(3000):
-        if server.started:
-            break
-        time.sleep(0.01)  # pausa per non occupare la CPU, non una misura
-    assert server.started
-    yield f"http://127.0.0.1:{porta}"
-    server.should_exit = True
-    thread.join()
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Browser]:
-    # Nella CI il Chromium di Playwright; altrove si può usare Chrome già
-    # installato con CANALE_BROWSER=chrome. Si chiude alla fine di questo file:
-    # Playwright tiene aperto un suo ciclo asyncio, che disturberebbe i test
-    # dopo (asyncio.run non parte se un ciclo è già aperto).
-    with sync_playwright() as p:
-        aperto = p.chromium.launch(channel=os.environ.get("CANALE_BROWSER"))
-        yield aperto
-        aperto.close()
-
-
-@pytest.fixture
-def page(browser: Browser) -> Iterator[Page]:
-    contesto = browser.new_context()
-    yield contesto.new_page()
-    contesto.close()
-
-
-@pytest.fixture
-def problemi(page: Page) -> list[str]:
-    """Errori della console del browser (es. una regola di sicurezza violata)."""
-    trovati: list[str] = []
-
-    def guarda(messaggio: ConsoleMessage) -> None:
-        if messaggio.type == "error":
-            trovati.append(messaggio.text)
-
-    page.on("console", guarda)
-    page.on("pageerror", lambda errore: trovati.append(str(errore)))
-    return trovati
+from playwright.sync_api import Page, expect
 
 
 def colore(page: Page, selettore: str, proprieta: str) -> str:

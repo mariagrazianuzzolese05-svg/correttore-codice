@@ -15,13 +15,13 @@ Paste Python code: it finds syntax errors with Python's own compiler (`compile`,
 - All syntax errors come in one answer, not only the first one Python stops at. On a copy of the code each wrong line is fixed, or set aside when there is no safe fix, and the next error is kept only if it is real: Ruff also sees it, or Python finds it only when compiling (like `return` outside a function). So an error caused by the change is never shown. Tips and warnings are then given on that copy, with the lines as you wrote them. The check stops at 20 errors, or at an error that could come from the change: then the answer has the errors found so far and no tips. When a line was set aside, there are no tips on that line, and a tip about a name (for example an unused import) is left out if that name is written in that line.
 - The answer is one ordered list (`voci`): syntax errors first, then what can break the program, then style tips (Ruff). Each tip has an Italian explanation (`perche`) and either Ruff's fix for the lines you wrote (`correzione`) or an example written by us (`esempio`).
 - Python warnings on valid code (for example `assert (x, "msg")`, always true) come back in the same list: in Italian when a Ruff rule explains them, otherwise with Python's own English message (`messaggio_python`).
-- Tested with pytest and Schemathesis, checked by GitHub Actions on every pull request.
+- A web page (`/`): paste the code, press **Correggi** and see the code with line numbers next to the list. Each item has **Vai alla riga** (go to the line), **Perché?** (why) and, when there is a safe fix, **Correggi la riga così**, which changes only those lines and checks the code again. Light and dark theme. The page loads nothing from other sites and its JavaScript cannot run code written into the page (Content-Security-Policy).
+- Tested with pytest, Schemathesis and a real browser (Playwright): coverage 100% and mutation testing (mutmut for Python, Stryker for JavaScript) on every pull request with GitHub Actions.
 - `main` is protected: changes go through pull requests with green CI.
 
 ## Roadmap
-- v0.1: syntax check, style tips (Ruff), web page, online.
-- v0.2: an LLM explains the errors; evaluations in CI.
-- Next: agent with tools, error history, exercises, AWS.
+- v0.1: syntax check, style tips (Ruff), web page, an LLM that explains the errors, online.
+- Next: evaluations in CI, error history, exercises, AWS.
 
 ## AI disclosure
 The code is written with AI assistance (Claude). I design the project, review every change and can explain every line.
