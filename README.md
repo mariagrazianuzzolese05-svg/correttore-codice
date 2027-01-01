@@ -18,6 +18,14 @@ Paste Python code: it finds syntax errors with Python's own compiler (`compile`,
 - A web page (`/`): paste the code, press **Correggi** and see the code with line numbers next to the list. Each item has **Vai alla riga** (go to the line), **Perché?** (why) and, when there is a safe fix, **Correggi la riga così**, which changes only those lines and checks the code again. Light and dark theme. The page loads nothing from other sites and its JavaScript cannot run code written into the page (Content-Security-Policy).
 - Tested with pytest, Schemathesis and a real browser (Playwright): coverage 100% and mutation testing (mutmut for Python, Stryker for JavaScript) on every pull request with GitHub Actions.
 - `main` is protected: changes go through pull requests with green CI.
+- Runs in a Docker container: the server runs as a normal user (not root) that cannot change the app's files, the image holds only the app, Docker checks `/healthz`, and the server stops cleanly when asked. CI builds the image and tests all of this.
+
+## Run it
+```bash
+docker build -t correttore .
+docker run -p 8000:8000 correttore
+```
+Then open http://localhost:8000.
 
 ## Roadmap
 - v0.1: syntax check, style tips (Ruff), web page, an LLM that explains the errors, online.
