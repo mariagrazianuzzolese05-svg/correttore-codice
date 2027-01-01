@@ -113,12 +113,15 @@ async def chiamata_semplice_con_await(r):
 # dell'API dall'esterno, questo file controlla le regole del progetto,
 # test_browser e test_bottoni provano CSS, sicurezza e bottoni in un browser
 # vero (lenti, e i mutanti Python li uccidono gli altri test; i mutanti del
-# JavaScript della pagina li cerca Stryker, stryker.pagina.config.json).
+# JavaScript della pagina li cerca Stryker, stryker.pagina.config.json);
+# test_container prova l'immagine Docker, non il codice Python (e mutmut non
+# ricostruisce l'immagine per ogni mutante).
 FUORI_DA_MUTMUT = {
     "test_schema.py",
     "test_regole_del_progetto.py",
     "test_browser.py",
     "test_bottoni.py",
+    "test_container.py",
 }
 
 

@@ -1,6 +1,6 @@
-.venv/
-.git/
-__pycache__/
-.pytest_cache/
-.hypothesis/
-tests/
+# Nell'immagine entra solo quello che serve all'app: tutto il resto (test,
+# .git, node_modules, file locali, eventuali segreti) resta fuori.
+*
+!requirements.txt
+!app/
+**/__pycache__

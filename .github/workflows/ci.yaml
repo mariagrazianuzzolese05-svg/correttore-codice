@@ -29,6 +29,15 @@ jobs:
       - run: ruff format --check .
       - run: mypy --strict app tests
       - run: pytest --cov=app --cov-branch --cov-report=term-missing --cov-fail-under=100
+      # L'immagine Docker, come andrà online: si costruisce e si prova
+      # (parte sana, risponde, non è root, contiene solo l'app, si ferma bene).
+      # Caso peggiore: file scrivibili da tutti (come in Codespaces). Dentro
+      # l'immagine devono restare di sola lettura per l'utente dell'app.
+      - run: chmod -R a+w app requirements.txt
+      - run: docker build -t correttore .
+      - run: pytest tests/test_container.py -v
+        env:
+          IMMAGINE: correttore
       - name: mutmut (nessun mutante vivo)
         run: |
           mutmut run
